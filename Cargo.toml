@@ -1,6 +1,6 @@
 [package]
 name = "cgkitten"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "Convert mmCIF/PDB protein structures to coarse-grained representation with Monte Carlo titration"
 authors = ["Mikael Lund <lyssky@icloud.com>"]
@@ -27,8 +27,8 @@ required-features = ["cli"]
 clap = { version = "4", features = ["derive"], optional = true }
 env_logger = { version = "0.11", optional = true }
 indicatif = { version = "0.17", features = ["rayon"], optional = true }
-# Same source as faunus, so one copy resolves and pair types are shared.
-interatomic = { git = "https://github.com/mlund/interatomic.git", default-features = false }
+# Must resolve to the same copy as faunus's, or pair types won't match.
+interatomic = { version = "0.7", default-features = false }
 kdtree = { version = "0.8", optional = true }
 log = "0.4"
 nu-ansi-term = { version = "0.50", optional = true }

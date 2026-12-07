@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
 ### Added
 
 - `model::CgModel` (`CgSystem::model`): bead kinds and pair rules as data, with
@@ -16,7 +18,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - `ForceField` gains `kind_params` and `pair_rules`; `format_atom_fields` is gone.
   The topology YAML is unchanged byte for byte.
-- Depends on `interatomic` (git, same source as faunus).
+- Depends on `interatomic` 0.7.
 
 ## [0.6.0] - 2026-11-24
 
@@ -112,7 +114,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   topology, so pair potentials cover cross-molecule bead pairs. Each molecule is
   still titrated on its own.
 
-[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/mlund/cgkitten/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/mlund/cgkitten/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/mlund/cgkitten/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mlund/cgkitten/compare/v0.3.0...v0.4.0
