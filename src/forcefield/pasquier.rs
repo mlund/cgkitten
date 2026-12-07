@@ -9,8 +9,12 @@
 //! Note: σ values are taken from Kim & Hummer rather than the original
 //! Pasquier model.
 
-use super::{BeadParams, ForceField, HydrophobicScaling, MODEL_RANGE, charge_split_pairs_yaml};
+use super::{
+    BeadParams, ForceField, HydrophobicScaling, KindParams, MODEL_RANGE, PairRules, all_pairs,
+    charge_split_pairs_yaml, params_of, valid,
+};
 use crate::BeadType;
+use crate::model::PairPotential;
 
 const R_KJ_PER_MOL: f64 = 8.314462618e-3;
 const T_REF: f64 = 298.15;
@@ -83,13 +87,15 @@ impl ForceField for Pasquier {
         }
     }
 
-    fn format_atom_fields(&self, p: &BeadParams) -> String {
-        format!("σ: {}", p.sigma)
+    fn kind_params(&self, p: &BeadParams) -> KindParams {
+        KindParams {
+            sigma: Some(p.sigma),
+            ..KindParams::default()
+        }
     }
 
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
-        charge_split_pairs_yaml(types, self.range(), |pa, pb| {
-            let sigma = (pa.sigma + pb.sigma) / 2.0;
+    fn pair_rules(&self, kinds: &[BeadParams]) -> PairRules {
+        let pairs = all_pairs(kinds, |pa, pb| {
             let is_hh = pa.is_hydrophobic() && pb.is_hydrophobic();
             let mut epsilon_kt = if is_hh {
                 EPSILON_HH_KT
@@ -101,13 +107,19 @@ impl ForceField for Pasquier {
             {
                 epsilon_kt *= c;
             }
-            let epsilon = epsilon_kt * KT_TO_KJ_MOL;
-            // Bare !LennardJones has no range; AH with λ = 1 is LJ cut and shifted.
-            (
-                "AshbaughHatch",
-                format!("sigma: {sigma}, epsilon: {epsilon:.4}, lambda: 1.0"),
-            )
-        })
+            // Bare LJ has no range; AH with λ = 1 is LJ cut and shifted.
+            valid(PairPotential::ashbaugh_hatch(
+                (pa.sigma + pb.sigma) / 2.0,
+                epsilon_kt * KT_TO_KJ_MOL,
+                1.0,
+                self.range(),
+            ))
+        });
+        (None, pairs)
+    }
+
+    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
+        charge_split_pairs_yaml(types, &self.pair_rules(&params_of(types)).1)
     }
 
     fn range(&self) -> f64 {

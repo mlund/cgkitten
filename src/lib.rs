@@ -29,8 +29,11 @@ pub use mmcif::AtomRecord as Atom;
 pub mod coloring;
 /// Force field model definitions.
 pub mod forcefield;
+
 pub(crate) mod mc;
 pub(crate) mod mmcif;
+/// Format-free bead kinds and pair rules for consumers to convert.
+pub mod model;
 pub(crate) mod moments;
 pub(crate) mod pdb;
 #[cfg(feature = "surface")]
@@ -41,6 +44,8 @@ pub mod residue;
 pub mod surface;
 /// Topology type assignment for coarse-grained beads.
 pub mod topology;
+#[cfg(test)]
+mod topology_snapshots;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as FmtWrite;
@@ -1016,37 +1021,36 @@ pub fn format_topology(
 ) -> String {
     let label = if multi_bead { "multi" } else { "single" };
     let mut out = format!("# model: {label}\natoms:\n");
-    let mut ff_types: Vec<(&str, f64, forcefield::BeadParams)> = Vec::new();
-    for t in topo.types() {
-        let sc_comment = if multi_bead && t.bead_type == BeadType::Virtual {
+    let kinds = model::kinds_of(topo, ff);
+    for (k, _) in &kinds {
+        let sc_comment = if multi_bead && k.bead_type == BeadType::Virtual {
             " # virtual titratable site"
         } else {
             ""
         };
-        let ff_params = ff.and_then(|f| {
-            Some((
-                f,
-                f.params(residue::parent_residue(t.res_name), t.bead_type)?,
-            ))
-        });
-        let mass = ff_params
-            .and_then(|(_, p)| (p.mass > 0.0).then_some(p.mass))
-            .unwrap_or(t.mass);
-        let ff_fields = if let Some((f, p)) = ff_params {
-            ff_types.push((t.name, t.charge, p));
-            format!(", {}", f.format_atom_fields(&p))
-        } else {
-            String::new()
-        };
+        let mut ff_fields = String::new();
+        for (key, value) in [
+            ("σ: ", k.sigma),
+            ("ε: ", k.epsilon),
+            ("hydrophobicity: !Lambda ", k.lambda),
+        ] {
+            if let Some(v) = value {
+                write!(ff_fields, ", {key}{v}").expect("writing to String is infallible");
+            }
+        }
         writeln!(
             out,
             "  - {{charge: {:.4}, mass: {:.2}, name: {}{}}}{}",
-            t.charge, mass, t.name, ff_fields, sc_comment,
+            k.charge, k.mass, k.name, ff_fields, sc_comment,
         )
         .expect("writing to String is infallible");
     }
 
     if let Some(f) = ff {
+        let ff_types: Vec<_> = kinds
+            .iter()
+            .filter_map(|(k, p)| Some((k.name.as_str(), k.charge, (*p)?)))
+            .collect();
         out.push_str(&f.nonbonded_yaml(&ff_types));
     }
 
@@ -1067,6 +1071,8 @@ pub struct CgSystem {
     pub xyz: Vec<String>,
     /// Faunus topology YAML covering the bead types of all inputs.
     pub topology: String,
+    /// Bead kinds and pair rules of all inputs; names match the XYZ.
+    pub model: model::CgModel,
 }
 
 /// Run the full coarse-graining pipeline in memory.
@@ -1157,6 +1163,7 @@ pub fn assemble_system(
     Ok(CgSystem {
         xyz,
         topology: format_topology(&topo, ff, multi_bead),
+        model: model::CgModel::from_topology(&topo, ff)?,
     })
 }
 

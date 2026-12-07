@@ -1,14 +1,16 @@
 //! Force field models for coarse-grained beads.
 //!
 //! Each model implements the `ForceField` trait to provide per-residue parameters and
-//! generate the nonbonded YAML section for Faunus topology files.
+//! pair rules as data; [`crate::model`] carries them to consumers.
 
 mod calvados3;
 mod kimhummer;
 mod pasquier;
 
+use crate::model::{MixedDefault, PairPotential};
 use crate::{BeadType, residue};
 pub use calvados3::Calvados3;
+use interatomic::Cutoff as _;
 pub use kimhummer::KimHummer;
 pub use pasquier::Pasquier;
 
@@ -40,14 +42,31 @@ impl BeadParams {
     }
 }
 
-/// A force field model provides parameters for coarse-grained beads
-/// and generates the nonbonded YAML section.
+/// σ, ε and λ a model assigns per kind, as inputs to mixing; `None` where it has none.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct KindParams {
+    /// Diameter σ (Å).
+    pub sigma: Option<f64>,
+    /// Well depth ε (kJ/mol).
+    pub epsilon: Option<f64>,
+    /// Ashbaugh–Hatch hydrophobicity λ.
+    pub lambda: Option<f64>,
+}
+
+/// Mixed default and explicit pairs, by index into the kinds given to
+/// [`ForceField::pair_rules`].
+pub type PairRules = (Option<MixedDefault>, Vec<((usize, usize), PairPotential)>);
+
+/// A force field model provides parameters for coarse-grained beads and their pair rules.
 pub trait ForceField {
     /// Look up parameters for a bead by standard residue name and type.
     fn params(&self, res_name: &str, bead_type: BeadType) -> Option<BeadParams>;
 
-    /// FF-specific per-atom fields for YAML output (appended after charge/mass/name).
-    fn format_atom_fields(&self, params: &BeadParams) -> String;
+    /// Per-kind parameters that mixing reads.
+    fn kind_params(&self, params: &BeadParams) -> KindParams;
+
+    /// Pair rules for kinds with the given parameters; indices refer to `kinds`.
+    fn pair_rules(&self, kinds: &[BeadParams]) -> PairRules;
 
     /// Complete `\nsystem:\n  energy:\n    - !Nonbonded\n...` YAML block.
     /// `types` provides (name, charge, params) for each atom type in the system.
@@ -57,29 +76,61 @@ pub trait ForceField {
     fn range(&self) -> f64;
 }
 
+/// Every unordered pair `i ≤ j` of `kinds` with the potential `pair` gives it.
+fn all_pairs(
+    kinds: &[BeadParams],
+    pair: impl Fn(&BeadParams, &BeadParams) -> PairPotential,
+) -> Vec<((usize, usize), PairPotential)> {
+    let mut pairs = Vec::with_capacity(kinds.len() * (kinds.len() + 1) / 2);
+    for (i, a) in kinds.iter().enumerate() {
+        for (j, b) in kinds.iter().enumerate().skip(i) {
+            pairs.push(((i, j), pair(a, b)));
+        }
+    }
+    pairs
+}
+
+/// A model's own constants always form a valid potential.
+fn valid(potential: Result<PairPotential, String>) -> PairPotential {
+    potential.expect("model ranges are positive constants")
+}
+
 /// Pair sections split by charge: neutral pairs under `replace:` skip a redundant
 /// Coulomb(0×0); charged pairs under `append:` inherit Coulomb from the input's default.
-/// `potential` gives each pair's tag and fields; the range is appended here so no
-/// model can emit an unbounded pair.
 fn charge_split_pairs_yaml(
     types: &[(&str, f64, BeadParams)],
-    range: f64,
-    potential: impl Fn(&BeadParams, &BeadParams) -> (&'static str, String),
+    pairs: &[((usize, usize), PairPotential)],
 ) -> String {
     let mut replace = String::new();
     let mut append = String::new();
-    for (i, (na, qa, pa)) in types.iter().enumerate() {
-        for (nb, qb, pb) in &types[i..] {
-            let (tag, fields) = potential(pa, pb);
-            let section = if qa.abs() < f64::EPSILON && qb.abs() < f64::EPSILON {
-                &mut replace
-            } else {
-                &mut append
-            };
-            section.push_str(&format!(
-                "        [{na}, {nb}]:\n          - !{tag} {{{fields}, cutoff: {range}}}\n"
-            ));
-        }
+    for ((i, j), potential) in pairs {
+        let (na, qa, _) = types[*i];
+        let (nb, qb, _) = types[*j];
+        let (tag, fields, range) = match potential {
+            PairPotential::AshbaughHatch(p) => (
+                "AshbaughHatch",
+                format!(
+                    "sigma: {}, epsilon: {:.4}, lambda: {:?}",
+                    p.lennard_jones().sigma(),
+                    p.lennard_jones().epsilon(),
+                    p.lambda()
+                ),
+                p.cutoff(),
+            ),
+            PairPotential::KimHummer(p) => (
+                "KimHummer",
+                format!("sigma: {}, epsilon: {:.4}", p.sigma(), p.epsilon()),
+                p.cutoff(),
+            ),
+        };
+        let section = if qa.abs() < f64::EPSILON && qb.abs() < f64::EPSILON {
+            &mut replace
+        } else {
+            &mut append
+        };
+        section.push_str(&format!(
+            "        [{na}, {nb}]:\n          - !{tag} {{{fields}, cutoff: {range}}}\n"
+        ));
     }
     let mut yaml = "\nsystem:\n  energy:\n    - !Nonbonded\n".to_string();
     for (name, body) in [("replace", replace), ("append", append)] {
@@ -88,6 +139,11 @@ fn charge_split_pairs_yaml(
         }
     }
     yaml
+}
+
+/// Parameters of each type, in order, for [`ForceField::pair_rules`].
+fn params_of(types: &[(&str, f64, BeadParams)]) -> Vec<BeadParams> {
+    types.iter().map(|&(_, _, p)| p).collect()
 }
 
 /// Hydrophobic scaling policy for nonbonded pair overrides.
