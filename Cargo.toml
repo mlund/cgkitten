@@ -27,6 +27,8 @@ required-features = ["cli"]
 clap = { version = "4", features = ["derive"], optional = true }
 env_logger = { version = "0.11", optional = true }
 indicatif = { version = "0.17", features = ["rayon"], optional = true }
+# Same source as faunus, so one copy resolves and pair types are shared.
+interatomic = { git = "https://github.com/mlund/interatomic.git", default-features = false }
 kdtree = { version = "0.8", optional = true }
 log = "0.4"
 nu-ansi-term = { version = "0.50", optional = true }

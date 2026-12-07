@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `model::CgModel` (`CgSystem::model`): bead kinds and pair rules as data, with
+  pair potentials as `interatomic` types, so consumers build their own input
+  instead of parsing the topology YAML. Values are unrounded.
+
+### Changed
+
+- `ForceField` gains `kind_params` and `pair_rules`; `format_atom_fields` is gone.
+  The topology YAML is unchanged byte for byte.
+- Depends on `interatomic` (git, same source as faunus).
+
 ## [0.6.0] - 2026-11-24
 
 ### Changed

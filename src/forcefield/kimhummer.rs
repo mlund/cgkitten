@@ -4,8 +4,12 @@
 //! - Miyazawa & Jernigan (1996), <https://doi.org/10.1006/jmbi.1996.0114>
 //! - Parameters from <https://github.com/bio-phys/complexespp>
 
-use super::{BeadParams, ForceField, HydrophobicScaling, MODEL_RANGE, charge_split_pairs_yaml};
+use super::{
+    BeadParams, ForceField, HydrophobicScaling, KindParams, MODEL_RANGE, PairRules, all_pairs,
+    charge_split_pairs_yaml, params_of, valid,
+};
 use crate::BeadType;
+use crate::model::PairPotential;
 
 const R_KJ_PER_MOL: f64 = 8.314462618e-3; // kJ/(mol·K)
 const KT_TO_KJ_MOL: f64 = R_KJ_PER_MOL * 300.0; // T_ref = 300 K
@@ -108,13 +112,15 @@ impl ForceField for KimHummer {
 
     /// Only σ — KH epsilon is pair-specific (from the Miyazawa-Jernigan matrix),
     /// not a per-atom property.
-    fn format_atom_fields(&self, p: &BeadParams) -> String {
-        format!("σ: {}", p.sigma)
+    fn kind_params(&self, p: &BeadParams) -> KindParams {
+        KindParams {
+            sigma: Some(p.sigma),
+            ..KindParams::default()
+        }
     }
 
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
-        charge_split_pairs_yaml(types, self.range(), |pa, pb| {
-            let sigma = (pa.sigma + pb.sigma) / 2.0;
+    fn pair_rules(&self, kinds: &[BeadParams]) -> PairRules {
+        let pairs = all_pairs(kinds, |pa, pb| {
             let mut epsilon = pair_epsilon(pa, pb);
             if let HydrophobicScaling::ScaleEpsilon(c) = &self.scaling
                 && pa.is_hydrophobic()
@@ -122,11 +128,17 @@ impl ForceField for KimHummer {
             {
                 epsilon *= c;
             }
-            (
-                "KimHummer",
-                format!("sigma: {sigma}, epsilon: {epsilon:.4}"),
-            )
-        })
+            valid(PairPotential::kim_hummer(
+                (pa.sigma + pb.sigma) / 2.0,
+                epsilon,
+                self.range(),
+            ))
+        });
+        (None, pairs)
+    }
+
+    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
+        charge_split_pairs_yaml(types, &self.pair_rules(&params_of(types)).1)
     }
 
     fn range(&self) -> f64 {
