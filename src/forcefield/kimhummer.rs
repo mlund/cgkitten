@@ -6,7 +6,7 @@
 
 use super::{
     BeadParams, ForceField, HydrophobicScaling, KindParams, MODEL_RANGE, PairRules, all_pairs,
-    charge_split_pairs_yaml, params_of, valid,
+    valid,
 };
 use crate::BeadType;
 use crate::model::PairPotential;
@@ -131,18 +131,10 @@ impl ForceField for KimHummer {
             valid(PairPotential::kim_hummer(
                 (pa.sigma + pb.sigma) / 2.0,
                 epsilon,
-                self.range(),
+                MODEL_RANGE,
             ))
         });
         (None, pairs)
-    }
-
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
-        charge_split_pairs_yaml(types, &self.pair_rules(&params_of(types)).1)
-    }
-
-    fn range(&self) -> f64 {
-        MODEL_RANGE
     }
 }
 
@@ -207,71 +199,48 @@ mod tests {
         assert!((eps - SITE.epsilon).abs() < 1e-10);
     }
 
+    /// The (σ, ε) a model's pair rules give kinds `pair`.
+    fn kh_pair(kh: &KimHummer, kinds: &[BeadParams], pair: (usize, usize)) -> (f64, f64) {
+        let (_, pairs) = kh.pair_rules(kinds);
+        match pairs.iter().find(|(p, _)| *p == pair) {
+            Some((_, PairPotential::KimHummer(p))) => (p.sigma(), p.epsilon()),
+            other => panic!("{pair:?}: {other:?}"),
+        }
+    }
+
     #[test]
     fn pair_epsilon_follows_residue_not_type_name() {
-        // Variant (CYX) and clustered (TYR1) type names must get the parent's MJ epsilon.
+        // Kinds named CYX or TYR1 carry their parent residue, which must select the
+        // MJ epsilon rather than the site fallback.
         let kh = KimHummer::new(HydrophobicScaling::NoScale);
         let cys = kh.params("CYS", BeadType::Residue).unwrap();
         let tyr = kh.params("TYR", BeadType::Titratable).unwrap();
-        let yaml = kh.nonbonded_yaml(&[("CYX", 0.0, cys), ("TYR1", -0.1, tyr)]);
-        let expected = format!(
-            "[CYX, TYR1]:\n          - !KimHummer {{sigma: {}, epsilon: {:.4}, cutoff: {MODEL_RANGE}}}",
-            (cys.sigma + tyr.sigma) / 2.0,
-            pair_epsilon(&cys, &tyr)
-        );
-        assert!(yaml.contains(&expected), "{yaml}");
-        assert!((pair_epsilon(&cys, &tyr) - SITE.epsilon).abs() > 1e-6);
-    }
-
-    #[test]
-    fn neutral_pairs_in_replace() {
-        let kh = KimHummer::new(HydrophobicScaling::NoScale);
-        let types = vec![
-            ("ALA", 0.0, kh.params("ALA", BeadType::Residue).unwrap()),
-            ("VAL", 0.0, kh.params("VAL", BeadType::Residue).unwrap()),
-        ];
-        let yaml = kh.nonbonded_yaml(&types);
-        assert!(yaml.contains("replace:"));
-        assert!(!yaml.contains("append:"));
-    }
-
-    #[test]
-    fn charged_pairs_in_append() {
-        let kh = KimHummer::new(HydrophobicScaling::NoScale);
-        let types = vec![
-            ("ALA", 0.0, kh.params("ALA", BeadType::Residue).unwrap()),
-            ("ARG", 1.0, kh.params("ARG", BeadType::Residue).unwrap()),
-        ];
-        let yaml = kh.nonbonded_yaml(&types);
-        // ALA-ALA neutral → replace, ALA-ARG and ARG-ARG charged → append
-        assert!(yaml.contains("replace:"));
-        assert!(yaml.contains("append:"));
+        let (sigma, epsilon) = kh_pair(&kh, &[cys, tyr], (0, 1));
+        assert_eq!(sigma, (cys.sigma + tyr.sigma) / 2.0);
+        assert_eq!(epsilon, pair_epsilon(&cys, &tyr));
+        assert!((epsilon - SITE.epsilon).abs() > 1e-6);
     }
 
     #[test]
     fn hydrophobic_epsilon_scaling() {
         let kh = KimHummer::new(HydrophobicScaling::ScaleEpsilon(0.5));
-        let types = vec![
-            ("ALA", 0.0, kh.params("ALA", BeadType::Residue).unwrap()),
-            ("GLU", -1.0, kh.params("GLU", BeadType::Residue).unwrap()),
+        let kinds = [
+            kh.params("ALA", BeadType::Residue).unwrap(),
+            kh.params("GLU", BeadType::Residue).unwrap(),
         ];
-        let yaml = kh.nonbonded_yaml(&types);
-        // ALA-ALA is hydrophobic: epsilon should be scaled by 0.5
-        let expected_eps = -0.07155 * KT_TO_KJ_MOL * 0.5;
-        assert!(yaml.contains(&format!("{expected_eps:.4}")));
-        // ALA-GLU is NOT hydrophobic: epsilon unscaled
-        let unscaled = 0.12084 * KT_TO_KJ_MOL;
-        assert!(yaml.contains(&format!("{unscaled:.4}")));
+        // ALA-ALA is hydrophobic: scaled; ALA-GLU is not.
+        let scaled = kh_pair(&kh, &kinds, (0, 0)).1;
+        assert!((scaled - -0.07155 * KT_TO_KJ_MOL * 0.5).abs() < 1e-12);
+        let unscaled = kh_pair(&kh, &kinds, (0, 1)).1;
+        assert!((unscaled - 0.12084 * KT_TO_KJ_MOL).abs() < 1e-12);
     }
 
     #[test]
-    fn lambda_scaling_rejected() {
-        // ScaleLambda should not affect KH (no lambda to scale)
+    fn lambda_scaling_leaves_epsilon() {
+        // KH has no λ, so λ scaling must not touch ε.
         let kh = KimHummer::new(HydrophobicScaling::ScaleLambda(2.0));
-        let types = vec![("ALA", 0.0, kh.params("ALA", BeadType::Residue).unwrap())];
-        let yaml = kh.nonbonded_yaml(&types);
-        // Epsilon should be unscaled
-        let expected = -0.07155 * KT_TO_KJ_MOL;
-        assert!(yaml.contains(&format!("{expected:.4}")));
+        let ala = [kh.params("ALA", BeadType::Residue).unwrap()];
+        let epsilon = kh_pair(&kh, &ala, (0, 0)).1;
+        assert!((epsilon - -0.07155 * KT_TO_KJ_MOL).abs() < 1e-12);
     }
 }

@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
+### Added
+
+- `Policy` (`multi`/`single`, parsed from text) and `residue::PkaOverride`
+  (`NAME=PKA`) with `PkaOverrides::try_from_iter`, so command-line tools share
+  one parser; `ChargeCalc::with_pka_overrides`.
+
+### Removed
+
+- The Faunus topology YAML writer: `format_topology`, `CgSystem::topology`,
+  `ForceField::nonbonded_yaml` and `coarse_grain_to_files`. Build input from
+  `CgSystem::model` instead; `faunus coarse-grain` writes the Faunus topology.
+- `convert --top`, `--model` and `--scale-hydrophobic`, which only fed that YAML.
+- `ForceField::range`; the models' range constants remain.
+
+### Changed
+
+- `CgOutput` carries `model` in place of `topology`.
+- `forcefield::from_name("none", …)` rejects a hydrophobic scaling, which has no
+  pairs to act on.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -114,7 +136,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   topology, so pair potentials cover cross-molecule bead pairs. Each molecule is
   still titrated on its own.
 
-[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/mlund/cgkitten/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/mlund/cgkitten/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/mlund/cgkitten/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/mlund/cgkitten/compare/v0.4.0...v0.5.0

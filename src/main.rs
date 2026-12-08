@@ -10,8 +10,9 @@ use rgb::RGB8;
 use textplots::{Chart, ColorPlot, Shape};
 
 use cgkitten::{
-    Bead, ChargeCalc, ChargeResult, MultiBead, SingleBead, check_names_match,
-    coarse_grain_pdb_with, coarse_grain_with, filter_chains, format_topology, format_xyz,
+    Bead, ChargeCalc, ChargeResult, Policy, check_names_match, coarse_grain_pdb_with,
+    coarse_grain_with, filter_chains, format_xyz,
+    residue::{PkaOverride, PkaOverrides},
     topology::Topology,
 };
 
@@ -21,6 +22,7 @@ use cgkitten::{
 /// Titratable residues (ASP, GLU, HIS, CYS, TYR, LYS, ARG) get an
 /// additional bead at the charge center. Charges are computed using
 /// Henderson-Hasselbalch (default) or Monte Carlo titration (--mc).
+/// For a Faunus topology with force-field parameters, use `faunus coarse-grain`.
 #[derive(Parser)]
 #[command(version, about)]
 struct Cli {
@@ -51,56 +53,27 @@ struct CommonArgs {
 
     /// Coarse-graining policy: "multi" (backbone + sidechain beads) or "single" (one bead per residue).
     #[arg(long, default_value = "multi")]
-    cg: CgPolicy,
+    cg: Policy,
 
     /// Include only these chain IDs (default: all chains). Repeat to include multiple: --chain A --chain B
     #[arg(long)]
     chain: Vec<String>,
 
     /// Override a pKa value (side-chain name, NTR or CTR). Repeatable: --pka HIS=6.0 --pka CTR=3.1
-    #[arg(long, value_name = "NAME=PKA", value_parser = parse_pka)]
-    pka: Vec<(String, f64)>,
+    #[arg(long, value_name = "NAME=PKA")]
+    pka: Vec<PkaOverride>,
 }
 
 impl CommonArgs {
     /// Charge calculator from the shared conditions; pH is set per subcommand.
     /// Fails on a group given twice, which per-argument parsing can't see.
     fn charge_calc(&self) -> io::Result<ChargeCalc> {
-        let calc = ChargeCalc::new()
+        let pka = PkaOverrides::try_from_iter(self.pka.iter().cloned()).map_err(invalid_input)?;
+        Ok(ChargeCalc::new()
             .temperature(self.temperature)
             .ionic_strength(self.ionic_strength)
-            .mc(self.mc);
-        self.pka
-            .iter()
-            .try_fold(calc, |calc, (name, pka)| calc.with_pka(name, *pka))
-            .map_err(invalid_input)
-    }
-}
-
-/// Parse NAME=PKA syntax; names are checked by `CommonArgs::charge_calc`.
-fn parse_pka(arg: &str) -> Result<(String, f64), String> {
-    let (name, value) = arg
-        .split_once('=')
-        .ok_or_else(|| format!("expected NAME=PKA, got '{arg}'"))?;
-    let value: f64 = value
-        .trim()
-        .parse()
-        .map_err(|_| format!("invalid pKa value '{value}'"))?;
-    Ok((name.to_string(), value))
-}
-
-#[derive(Clone, clap::ValueEnum)]
-enum CgPolicy {
-    Multi,
-    Single,
-}
-
-impl std::fmt::Display for CgPolicy {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            CgPolicy::Multi => f.write_str("multi"),
-            CgPolicy::Single => f.write_str("single"),
-        }
+            .mc(self.mc)
+            .with_pka_overrides(pka))
     }
 }
 
@@ -114,19 +87,7 @@ struct ConvertArgs {
     #[arg(long, default_value = "7.0")]
     ph: f64,
 
-    /// Save topology as YAML file.
-    #[arg(long, default_value = "topology.yaml")]
-    top: PathBuf,
-
-    /// Force field model for topology parameters.
-    #[arg(long, default_value = "calvados3")]
-    model: String,
-
-    /// Scale hydrophobic pair interactions: lambda:<factor> or epsilon:<factor>.
-    #[arg(long)]
-    scale_hydrophobic: Option<String>,
-
-    /// Charge tolerance for merging titratable site types into a shared topology entry.
+    /// Charge tolerance for merging titratable sites into one bead name.
     #[arg(long, default_value = "0.02")]
     merge_tol: f64,
 }
@@ -192,13 +153,6 @@ fn read_beads(
 }
 
 // Chain filtering is provided by cgkitten::filter_chains
-
-fn cg_policy(p: &CgPolicy) -> &'static dyn cgkitten::CoarseGrain {
-    match p {
-        CgPolicy::Multi => &MultiBead,
-        CgPolicy::Single => &SingleBead,
-    }
-}
 
 /// Format beads as PQR file.
 fn format_pqr(beads: &[Bead], names: &[String], calc: &ChargeCalc) -> io::Result<String> {
@@ -293,30 +247,9 @@ fn run_convert(
     let ConvertArgs {
         output,
         ph,
-        top,
-        model,
-        scale_hydrophobic,
         merge_tol,
     } = args;
     let calc = common.charge_calc()?.ph(ph);
-
-    let scaling: cgkitten::forcefield::HydrophobicScaling = scale_hydrophobic
-        .as_deref()
-        .map(|s| {
-            s.parse()
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
-        })
-        .transpose()?
-        .unwrap_or_default();
-
-    let ff = cgkitten::forcefield::from_name(&model, scaling)
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
-    if ff.is_none() && model != "none" {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("unknown force field model: {model}"),
-        ));
-    }
 
     match &common.input {
         Some(path) => info!("Input: {}", path.display()),
@@ -342,7 +275,6 @@ fn run_convert(
     } else {
         info!("Titration: Henderson-Hasselbalch");
     }
-    info!("Hydrophobic scaling: {scaling}");
 
     let cmdline = format!(
         "cgkitten v{} | {}",
@@ -378,12 +310,6 @@ fn run_convert(
             info!("Output saved to {}", path.display());
         }
     }
-
-    let multi_bead = matches!(common.cg, CgPolicy::Multi);
-    let yaml = format!("# {cmdline}\n") + &format_topology(&topo, ff.as_deref(), multi_bead);
-    let mut file = File::create(&top)?;
-    file.write_all(yaml.as_bytes())?;
-    info!("Topology saved to {}", top.display());
 
     Ok(())
 }
@@ -520,7 +446,7 @@ fn main() -> io::Result<()> {
 
     let cli = Cli::parse();
     let common = &cli.common;
-    let policy = cg_policy(&common.cg);
+    let policy = common.cg.coarse_grain();
 
     match cli.command {
         Commands::Convert(args) => run_convert(common, policy, args),
@@ -542,13 +468,6 @@ mod tests {
         assert_eq!(ph_steps(3.0, 4.0, 0.5).unwrap(), [3.0, 3.5, 4.0]);
         assert!(ph_steps(5.0, 4.0, 0.5).is_err());
         assert!(ph_steps(3.0, 4.0, 0.0).is_err());
-    }
-
-    #[test]
-    fn parse_pka_validates() {
-        assert_eq!(parse_pka("his=6.3").unwrap(), ("his".into(), 6.3));
-        assert!(parse_pka("HIS").is_err());
-        assert!(parse_pka("HIS=abc").is_err());
     }
 
     #[test]

@@ -16,9 +16,6 @@ cargo install --git https://github.com/mlund/cgkitten
 # Convert structure at pH 7 (default) with MC titration
 cgkitten structure.cif convert
 
-# Generate topology file alongside the structure
-cgkitten structure.cif convert --top topology.yaml
-
 # pH titration scan with terminal plot
 cgkitten structure.cif scan
 ```
@@ -39,7 +36,8 @@ Multi-chain structures are fully supported with per-chain terminal beads.
 
 ## Convert
 
-The `convert` subcommand writes coarse-grained structure and topology files.
+The `convert` subcommand writes coarse-grained structure files (PQR and XYZ).
+For a Faunus topology with force-field parameters, use `faunus coarse-grain`.
 Shared flags are placed before `convert`; convert-specific flags follow it.
 
 ```bash
@@ -47,7 +45,7 @@ Shared flags are placed before `convert`; convert-specific flags follow it.
 cgkitten structure.cif convert -o output.pqr
 
 # Single-bead coarse-graining
-cgkitten structure.cif --cg single convert --top topology.yaml
+cgkitten structure.cif --cg single convert
 
 # Custom pH and MC sweeps
 cgkitten structure.cif --mc 50000 convert --ph 4.5
@@ -75,67 +73,35 @@ cgkitten structure.cif convert -o output.pqr
 cgkitten structure.cif convert -o output.xyz
 ```
 
-### Force field models
+Titratable sites with similar charges (within `--merge-tol`, default 2%) share
+one bead name and their mean charge.
 
-The `--model` flag selects the coarse-grained force field (default: `calvados3`).
-Use `--model none` to skip force field parameters entirely.
+## Force fields (library)
 
-| Model | Potential | Pair section | Reference |
-|-------|-----------|--------------|-----------|
-| `calvados3` | Ashbaugh-Hatch | `replace:` | [doi:10.1093/database/baz024](https://doi.org/10.1093/database/baz024) |
-| `kimhummer` / `kh` | Kim-Hummer | `replace:`/`append:` | [doi:10.1016/j.jmb.2007.11.063](https://doi.org/10.1016/j.jmb.2007.11.063) |
-| `pasquier` | Lennard-Jones (as Ashbaugh-Hatch, λ = 1) | `replace:`/`append:` | [doi:10.1016/j.jcis.2022.08.054](https://doi.org/10.1016/j.jcis.2022.08.054) |
+`assemble_system` attaches a force field's parameters as data: `CgSystem::model`
+holds the bead kinds (σ, ε, λ) and pair rules, a mixed default plus explicit
+pair potentials in [interatomic](https://crates.io/crates/interatomic) types.
+Consumers build their own input from it; Faunus does so in `faunus coarse-grain`.
 
-```bash
-cgkitten structure.cif convert --model kimhummer
-```
+| Model | Potential | Reference |
+|-------|-----------|-----------|
+| `calvados3` | Ashbaugh-Hatch | [doi:10.1093/database/baz024](https://doi.org/10.1093/database/baz024) |
+| `kimhummer` / `kh` | Kim-Hummer | [doi:10.1016/j.jmb.2007.11.063](https://doi.org/10.1016/j.jmb.2007.11.063) |
+| `pasquier` | Lennard-Jones (as Ashbaugh-Hatch, λ = 1) | [doi:10.1016/j.jcis.2022.08.054](https://doi.org/10.1016/j.jcis.2022.08.054) |
 
 **Pasquier**: LJ interactions using Kim-Hummer sigma values and two epsilon classes
 (open conformation): epsilon_hh = 0.485 kT for hydrophobic-hydrophobic pairs,
 epsilon = 0.005 kT for all other pairs.
 
-The short-range pair terms are cut and shifted to zero at a finite range: Calvados 3
+Every pair potential is cut and shifted to zero at a finite range: Calvados 3
 at its published 20 Å, Kim-Hummer and Pasquier at `forcefield::MODEL_RANGE`
 (provisional 30 Å; both papers use the untruncated potential, so B₂ shifts somewhat).
-Charged pairs under `append:` also inherit whatever range the input's default has.
 
-### Hydrophobic scaling
-
-The `--scale-hydrophobic` flag generates pairwise nonbonded overrides for
-hydrophobic residue pairs (ALA, ILE, LEU, MET, PHE, PRO, TRP, TYR, VAL):
-
-- `lambda:<factor>` -- scale Ashbaugh-Hatch lambda (Calvados 3 only)
-- `epsilon:<factor>` -- scale well depth epsilon (all models)
-
-```bash
-# Scale lambda by 20% (Calvados 3)
-cgkitten structure.cif convert --scale-hydrophobic lambda:1.2
-
-# Scale epsilon (works for all models)
-cgkitten structure.cif convert --scale-hydrophobic epsilon:0.8
-cgkitten structure.cif convert --model kh --scale-hydrophobic epsilon:0.8
-```
-
-For Calvados 3, parameters are mixed using Lorentz-Berthelot combining rules
-(arithmetic mean for sigma and lambda, geometric mean for epsilon), then the chosen
-quantity is scaled.
-
-For Kim-Hummer and Pasquier, pairs are partitioned by charge: neutral under
-`replace:` (skips redundant Coulomb), charged under `append:` (inherits Coulomb
-from default).
-
-### Topology output
-
-The topology YAML (`topology.yaml` by default, override with `--top`) contains
-atom types with charge, mass, and force-field-specific fields. Titratable site
-types with similar charges (within `--merge-tol`, default 2%) are merged into a
-single type using their mean charge. The file header records the exact command
-for reproducibility.
-
-```bash
-# Custom charge-merging tolerance
-cgkitten structure.cif convert --merge-tol 0.05
-```
+`HydrophobicScaling` adds explicit pairs for hydrophobic residues (ALA, ILE, LEU,
+MET, PHE, PRO, TRP, TYR, VAL), parsed from `lambda:<factor>` (Ashbaugh-Hatch λ,
+Calvados 3 only) or `epsilon:<factor>` (well depth, all models). For Calvados 3,
+pairs are mixed by Lorentz-Berthelot (arithmetic mean of σ and λ, geometric mean
+of ε), then the chosen quantity is scaled.
 
 ## pH scan
 

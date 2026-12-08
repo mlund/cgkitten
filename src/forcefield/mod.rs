@@ -10,7 +10,6 @@ mod pasquier;
 use crate::model::{MixedDefault, PairPotential};
 use crate::{BeadType, residue};
 pub use calvados3::Calvados3;
-use interatomic::Cutoff as _;
 pub use kimhummer::KimHummer;
 pub use pasquier::Pasquier;
 
@@ -67,13 +66,6 @@ pub trait ForceField {
 
     /// Pair rules for kinds with the given parameters; indices refer to `kinds`.
     fn pair_rules(&self, kinds: &[BeadParams]) -> PairRules;
-
-    /// Complete `\nsystem:\n  energy:\n    - !Nonbonded\n...` YAML block.
-    /// `types` provides (name, charge, params) for each atom type in the system.
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String;
-
-    /// Interaction range (Å) of every emitted short-range pair; zero beyond.
-    fn range(&self) -> f64;
 }
 
 /// Every unordered pair `i ≤ j` of `kinds` with the potential `pair` gives it.
@@ -93,57 +85,6 @@ fn all_pairs(
 /// A model's own constants always form a valid potential.
 fn valid(potential: Result<PairPotential, String>) -> PairPotential {
     potential.expect("model ranges are positive constants")
-}
-
-/// Pair sections split by charge: neutral pairs under `replace:` skip a redundant
-/// Coulomb(0×0); charged pairs under `append:` inherit Coulomb from the input's default.
-fn charge_split_pairs_yaml(
-    types: &[(&str, f64, BeadParams)],
-    pairs: &[((usize, usize), PairPotential)],
-) -> String {
-    let mut replace = String::new();
-    let mut append = String::new();
-    for ((i, j), potential) in pairs {
-        let (na, qa, _) = types[*i];
-        let (nb, qb, _) = types[*j];
-        let (tag, fields, range) = match potential {
-            PairPotential::AshbaughHatch(p) => (
-                "AshbaughHatch",
-                format!(
-                    "sigma: {}, epsilon: {:.4}, lambda: {:?}",
-                    p.lennard_jones().sigma(),
-                    p.lennard_jones().epsilon(),
-                    p.lambda()
-                ),
-                p.cutoff(),
-            ),
-            PairPotential::KimHummer(p) => (
-                "KimHummer",
-                format!("sigma: {}, epsilon: {:.4}", p.sigma(), p.epsilon()),
-                p.cutoff(),
-            ),
-        };
-        let section = if qa.abs() < f64::EPSILON && qb.abs() < f64::EPSILON {
-            &mut replace
-        } else {
-            &mut append
-        };
-        section.push_str(&format!(
-            "        [{na}, {nb}]:\n          - !{tag} {{{fields}, cutoff: {range}}}\n"
-        ));
-    }
-    let mut yaml = "\nsystem:\n  energy:\n    - !Nonbonded\n".to_string();
-    for (name, body) in [("replace", replace), ("append", append)] {
-        if !body.is_empty() {
-            yaml.push_str(&format!("      {name}:\n{body}"));
-        }
-    }
-    yaml
-}
-
-/// Parameters of each type, in order, for [`ForceField::pair_rules`].
-fn params_of(types: &[(&str, f64, BeadParams)]) -> Vec<BeadParams> {
-    types.iter().map(|&(_, _, p)| p).collect()
 }
 
 /// Hydrophobic scaling policy for nonbonded pair overrides.
@@ -191,8 +132,10 @@ impl std::fmt::Display for HydrophobicScaling {
 /// Create a force field model by name.
 ///
 /// `scaling` is passed to models that support hydrophobic pair scaling.
-/// Returns `Err` if the scaling is incompatible with the model.
-/// Returns `Ok(None)` for unknown names (use `"none"` to explicitly opt out).
+/// Returns `Ok(None)` for `"none"`, which has no pairs to scale.
+///
+/// # Errors
+/// For an unknown name, or a scaling the model can't apply (any, for `"none"`).
 pub fn from_name(
     name: &str,
     scaling: HydrophobicScaling,
@@ -217,9 +160,29 @@ pub fn from_name(
             }
             Ok(Some(Box::new(Pasquier::new(scaling))))
         }
+        "none" if scaling != HydrophobicScaling::NoScale => {
+            Err(format!("model 'none' has no pairs to scale by {scaling}"))
+        }
         "none" => Ok(None),
         _ => Err(format!(
             "unknown force field model: '{name}' (available: calvados3, kimhummer/kh, pasquier, none)"
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // A scaling the model can't apply is an error, not a silently unscaled topology.
+    #[test]
+    fn scaling_without_pairs_is_rejected() {
+        assert!(
+            from_name("none", HydrophobicScaling::NoScale)
+                .unwrap()
+                .is_none()
+        );
+        let err = from_name("none", HydrophobicScaling::ScaleEpsilon(0.8)).err();
+        assert!(err.is_some_and(|e| e.contains("no pairs to scale")));
     }
 }

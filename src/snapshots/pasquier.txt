@@ -1,0 +1,839 @@
+CgModel {
+    kinds: [
+        BeadKind {
+            name: "ALA",
+            charge: 0.0,
+            mass: 71.07,
+            bead_type: Residue,
+            sigma: Some(
+                5.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "LEU",
+            charge: 0.0,
+            mass: 113.16,
+            bead_type: Residue,
+            sigma: Some(
+                6.2,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "PHE",
+            charge: 0.0,
+            mass: 147.18,
+            bead_type: Residue,
+            sigma: Some(
+                6.4,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "UNK",
+            charge: 0.0,
+            mass: 57.0,
+            bead_type: Residue,
+            sigma: None,
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "ZN",
+            charge: 2.0,
+            mass: 59.0,
+            bead_type: Ion,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "ALA1",
+            charge: 0.62,
+            mass: 50.0,
+            bead_type: Ntr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "GLU",
+            charge: -0.93,
+            mass: 129.11,
+            bead_type: Titratable,
+            sigma: Some(
+                5.9,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "GLY",
+            charge: -0.88,
+            mass: 58.0,
+            bead_type: Ctr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "LYS",
+            charge: 0.97,
+            mass: 128.17,
+            bead_type: Titratable,
+            sigma: Some(
+                6.4,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "TYR",
+            charge: -0.12,
+            mass: 163.18,
+            bead_type: Titratable,
+            sigma: Some(
+                6.5,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+    ],
+    pairs: Some(
+        PairModel {
+            default: None,
+            overrides: [
+                PairOverride {
+                    kinds: (
+                        0,
+                        0,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 25.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        1,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 31.359999999999996,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 32.49,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        4,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 12.25,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        5,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 12.25,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 29.7025,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 12.25,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 32.49,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 33.0625,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        1,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 38.440000000000005,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 39.69000000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        4,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 16.81,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        5,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 16.81,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 36.602500000000006,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 16.81,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 39.69000000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 40.3225,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 40.96000000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        4,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        5,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 37.822500000000005,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 40.96000000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 41.6025,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        4,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        5,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 15.602500000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 18.0625,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        5,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 15.602500000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 18.0625,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        6,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 34.81,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 15.602500000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 37.822500000000005,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 38.440000000000005,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        7,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 4.0,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 17.64,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 18.0625,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        8,
+                        8,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 40.96000000000001,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        8,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 0.049579140591134,
+                                sigma_squared: 41.6025,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        9,
+                        9,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 4.809176637339997,
+                                sigma_squared: 42.25,
+                            },
+                            lambda: 1.0,
+                            cutoff: 30.0,
+                        },
+                    ),
+                },
+            ],
+        },
+    ),
+}

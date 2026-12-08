@@ -11,7 +11,7 @@
 
 use super::{
     BeadParams, ForceField, HydrophobicScaling, KindParams, MODEL_RANGE, PairRules, all_pairs,
-    charge_split_pairs_yaml, params_of, valid,
+    valid,
 };
 use crate::BeadType;
 use crate::model::PairPotential;
@@ -112,24 +112,17 @@ impl ForceField for Pasquier {
                 (pa.sigma + pb.sigma) / 2.0,
                 epsilon_kt * KT_TO_KJ_MOL,
                 1.0,
-                self.range(),
+                MODEL_RANGE,
             ))
         });
         (None, pairs)
-    }
-
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
-        charge_split_pairs_yaml(types, &self.pair_rules(&params_of(types)).1)
-    }
-
-    fn range(&self) -> f64 {
-        MODEL_RANGE
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use interatomic::Cutoff as _;
 
     #[test]
     fn residue_lookup() {
@@ -139,60 +132,61 @@ mod tests {
         assert!((p.mass - 71.07).abs() < 1e-10);
     }
 
-    #[test]
-    fn hydrophobic_pair_epsilon() {
-        let ff = Pasquier::new(HydrophobicScaling::NoScale);
-        let types = vec![
-            ("ALA", 0.0, ff.params("ALA", BeadType::Residue).unwrap()),
-            ("VAL", 0.0, ff.params("VAL", BeadType::Residue).unwrap()),
-        ];
-        let yaml = ff.nonbonded_yaml(&types);
-        let expected = EPSILON_HH_KT * KT_TO_KJ_MOL;
-        assert!(yaml.contains(&format!("{expected:.4}")));
+    /// ε of the pair rule for kinds `pair`; every Pasquier pair is LJ (λ = 1) with the model range.
+    fn epsilon(ff: &Pasquier, kinds: &[BeadParams], pair: (usize, usize)) -> f64 {
+        let (_, pairs) = ff.pair_rules(kinds);
+        match pairs.iter().find(|(p, _)| *p == pair) {
+            Some((_, PairPotential::AshbaughHatch(p))) => {
+                assert_eq!((p.lambda(), p.cutoff()), (1.0, MODEL_RANGE));
+                p.lennard_jones().epsilon()
+            }
+            other => panic!("{pair:?}: {other:?}"),
+        }
+    }
+
+    fn residues(ff: &Pasquier, names: &[&str]) -> Vec<BeadParams> {
+        names
+            .iter()
+            .map(|n| ff.params(n, BeadType::Residue).unwrap())
+            .collect()
+    }
+
+    fn assert_close(a: f64, b: f64) {
+        assert!((a - b).abs() < 1e-12, "{a} vs {b}");
     }
 
     #[test]
-    fn clustered_hydrophobic_name_still_hydrophobic() {
-        // Titratable TYR clusters are named TYR1, TYR2, ...
+    fn hydrophobic_pair_epsilon() {
         let ff = Pasquier::new(HydrophobicScaling::NoScale);
-        let tyr = ff.params("TYR", BeadType::Titratable).unwrap();
-        let yaml = ff.nonbonded_yaml(&[("TYR1", -0.1, tyr)]);
-        let expected = EPSILON_HH_KT * KT_TO_KJ_MOL;
-        assert!(yaml.contains(&format!("{expected:.4}")), "{yaml}");
+        let kinds = residues(&ff, &["ALA", "VAL"]);
+        assert_close(epsilon(&ff, &kinds, (0, 1)), EPSILON_HH_KT * KT_TO_KJ_MOL);
+    }
+
+    #[test]
+    fn clustered_hydrophobic_kind_still_hydrophobic() {
+        // A titratable TYR cluster (kind TYR1, ...) keeps its residue's hydrophobicity.
+        let ff = Pasquier::new(HydrophobicScaling::NoScale);
+        let tyr = [ff.params("TYR", BeadType::Titratable).unwrap()];
+        assert_close(epsilon(&ff, &tyr, (0, 0)), EPSILON_HH_KT * KT_TO_KJ_MOL);
     }
 
     #[test]
     fn non_hydrophobic_pair_epsilon() {
         let ff = Pasquier::new(HydrophobicScaling::NoScale);
-        let types = vec![
-            ("ALA", 0.0, ff.params("ALA", BeadType::Residue).unwrap()),
-            ("GLU", -1.0, ff.params("GLU", BeadType::Residue).unwrap()),
-        ];
-        let yaml = ff.nonbonded_yaml(&types);
-        let expected = EPSILON_OTHER_KT * KT_TO_KJ_MOL;
-        // ALA-GLU is not hydrophobic-hydrophobic
-        assert!(yaml.contains(&format!("{expected:.4}")));
+        let kinds = residues(&ff, &["ALA", "GLU"]);
+        assert_close(
+            epsilon(&ff, &kinds, (0, 1)),
+            EPSILON_OTHER_KT * KT_TO_KJ_MOL,
+        );
     }
 
     #[test]
     fn epsilon_scaling() {
         let ff = Pasquier::new(HydrophobicScaling::ScaleEpsilon(0.5));
-        let types = vec![("ALA", 0.0, ff.params("ALA", BeadType::Residue).unwrap())];
-        let yaml = ff.nonbonded_yaml(&types);
-        let expected = EPSILON_HH_KT * 0.5 * KT_TO_KJ_MOL;
-        assert!(yaml.contains(&format!("{expected:.4}")));
-    }
-
-    #[test]
-    fn charged_pairs_in_append() {
-        let ff = Pasquier::new(HydrophobicScaling::NoScale);
-        let types = vec![
-            ("ALA", 0.0, ff.params("ALA", BeadType::Residue).unwrap()),
-            ("ARG", 1.0, ff.params("ARG", BeadType::Residue).unwrap()),
-        ];
-        let yaml = ff.nonbonded_yaml(&types);
-        assert!(yaml.contains("replace:"));
-        assert!(yaml.contains("append:"));
-        assert!(yaml.contains(&format!("lambda: 1.0, cutoff: {MODEL_RANGE}}}")));
+        let kinds = residues(&ff, &["ALA"]);
+        assert_close(
+            epsilon(&ff, &kinds, (0, 0)),
+            EPSILON_HH_KT * 0.5 * KT_TO_KJ_MOL,
+        );
     }
 }

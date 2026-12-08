@@ -1,0 +1,749 @@
+CgModel {
+    kinds: [
+        BeadKind {
+            name: "ALA",
+            charge: 0.0,
+            mass: 71.07,
+            bead_type: Residue,
+            sigma: Some(
+                5.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "LEU",
+            charge: 0.0,
+            mass: 113.16,
+            bead_type: Residue,
+            sigma: Some(
+                6.2,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "PHE",
+            charge: 0.0,
+            mass: 147.18,
+            bead_type: Residue,
+            sigma: Some(
+                6.4,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "UNK",
+            charge: 0.0,
+            mass: 57.0,
+            bead_type: Residue,
+            sigma: None,
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "ZN",
+            charge: 2.0,
+            mass: 59.0,
+            bead_type: Ion,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "ALA1",
+            charge: 0.62,
+            mass: 50.0,
+            bead_type: Ntr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "GLU",
+            charge: -0.93,
+            mass: 129.11,
+            bead_type: Titratable,
+            sigma: Some(
+                5.9,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "GLY",
+            charge: -0.88,
+            mass: 58.0,
+            bead_type: Ctr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "LYS",
+            charge: 0.97,
+            mass: 128.17,
+            bead_type: Titratable,
+            sigma: Some(
+                6.4,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "TYR",
+            charge: -0.12,
+            mass: 163.18,
+            bead_type: Titratable,
+            sigma: Some(
+                6.5,
+            ),
+            epsilon: None,
+            lambda: None,
+        },
+    ],
+    pairs: Some(
+        PairModel {
+            default: None,
+            overrides: [
+                PairOverride {
+                    kinds: (
+                        0,
+                        0,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.17846994009537,
+                            sigma: 5.0,
+                            cutoff: 30.0,
+                            shift: -1.530059283823495e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        1,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.0470236485595041,
+                            sigma: 5.6,
+                            cutoff: 30.0,
+                            shift: -0.00017717349095405617,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        2,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.007363661871644,
+                            sigma: 5.7,
+                            cutoff: 30.0,
+                            shift: -0.0001895603253884634,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        4,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.5,
+                            cutoff: 30.0,
+                            shift: 1.0086480052570213e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        5,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.5,
+                            cutoff: 30.0,
+                            shift: 1.0086480052570213e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.301415898827736,
+                            sigma: 5.45,
+                            cutoff: 30.0,
+                            shift: 4.3337317080353485e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.5,
+                            cutoff: 30.0,
+                            shift: 1.0086480052570213e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.380735872203456,
+                            sigma: 5.7,
+                            cutoff: 30.0,
+                            shift: 7.164484739091531e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.43229385489767397,
+                            sigma: 5.75,
+                            cutoff: 30.0,
+                            shift: -8.572294083797372e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        1,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -2.02265932108086,
+                            sigma: 6.2,
+                            cutoff: 30.0,
+                            shift: -0.000630335113582284,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        2,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.986965333061786,
+                            sigma: 6.300000000000001,
+                            cutoff: 30.0,
+                            shift: -0.0006815987736156859,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        4,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.1,
+                            cutoff: 30.0,
+                            shift: 2.6063502275501506e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        5,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.1,
+                            cutoff: 30.0,
+                            shift: 2.6063502275501506e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.5235118242797521,
+                            sigma: 6.050000000000001,
+                            cutoff: 30.0,
+                            shift: -0.00014085166702820104,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.1,
+                            cutoff: 30.0,
+                            shift: 2.6063502275501506e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.43625985356646,
+                            sigma: 6.300000000000001,
+                            cutoff: 30.0,
+                            shift: -0.00014965242534476138,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.34843954738724,
+                            sigma: 6.35,
+                            cutoff: 30.0,
+                            shift: -0.0004850284764022751,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        2,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.979033335724214,
+                            sigma: 6.4,
+                            cutoff: 30.0,
+                            shift: -0.0007461471350091766,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        4,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        5,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.511613828273394,
+                            sigma: 6.15,
+                            cutoff: 30.0,
+                            shift: -0.0001518774152287429,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.43229385489767397,
+                            sigma: 6.4,
+                            cutoff: 30.0,
+                            shift: -0.0001629860475270546,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -1.344473548718454,
+                            sigma: 6.45,
+                            cutoff: 30.0,
+                            shift: -0.0005311291227069216,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        4,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        5,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.95,
+                            cutoff: 30.0,
+                            shift: 2.0840722649591994e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        4,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.25,
+                            cutoff: 30.0,
+                            shift: 3.2334230700488127e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        5,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.95,
+                            cutoff: 30.0,
+                            shift: 2.0840722649591994e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        5,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.25,
+                            cutoff: 30.0,
+                            shift: 3.2334230700488127e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        6,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.539375818954896,
+                            sigma: 5.9,
+                            cutoff: 30.0,
+                            shift: 0.00012482767339331514,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 3.95,
+                            cutoff: 30.0,
+                            shift: 2.0840722649591994e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.186401937432942,
+                            sigma: 6.15,
+                            cutoff: 30.0,
+                            shift: 5.533518229264277e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        6,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.20623193077687202,
+                            sigma: 6.2,
+                            cutoff: 30.0,
+                            shift: -6.426946256133092e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        7,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 2.0,
+                            cutoff: 30.0,
+                            shift: 3.511659499662239e-8,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.2,
+                            cutoff: 30.0,
+                            shift: 3.01179172243505e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        7,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.1,
+                            sigma: 4.25,
+                            cutoff: 30.0,
+                            shift: 3.2334230700488127e-6,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        8,
+                        8,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: 0.85268971378899,
+                            sigma: 6.4,
+                            cutoff: 30.0,
+                            shift: 0.00032148624053501596,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        8,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.13087795606993802,
+                            sigma: 6.45,
+                            cutoff: 30.0,
+                            shift: -5.1702834953771135e-5,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        9,
+                        9,
+                    ),
+                    potential: KimHummer(
+                        KimHummer {
+                            epsilon: -0.75353974706934,
+                            sigma: 6.5,
+                            cutoff: 30.0,
+                            shift: -0.0003117983664517169,
+                        },
+                    ),
+                },
+            ],
+        },
+    ),
+}
