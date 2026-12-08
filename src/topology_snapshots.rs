@@ -1,5 +1,5 @@
-//! Pins the topology YAML byte for byte, so the typed model can replace the string
-//! emitters without changing what consumers parse.
+//! Pins the typed model, at full precision, so a change to any force field's
+//! parameters or pair rules shows up as a diff.
 //! Regenerate with `CGKITTEN_REGENERATE=1 cargo test topology_snapshots`.
 
 use crate::forcefield::{self, HydrophobicScaling};
@@ -61,20 +61,21 @@ pub(crate) fn scaling(s: &str) -> HydrophobicScaling {
 }
 
 #[test]
-fn rendered_yaml_matches_snapshot() {
+fn model_matches_snapshot() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/snapshots");
     let regenerate = std::env::var_os("CGKITTEN_REGENERATE").is_some();
     for &(case, model, scale, virtual_sites) in CASES {
         let ff = forcefield::from_name(model, scaling(scale)).unwrap();
         let system = assemble_system(&[beads(virtual_sites)], ff.as_deref(), 0.05).unwrap();
-        let path = dir.join(format!("{case}.yaml"));
+        let path = dir.join(format!("{case}.txt"));
+        let model = format!("{:#?}\n", system.model);
         if regenerate {
-            std::fs::write(&path, &system.topology).unwrap();
+            std::fs::write(&path, &model).unwrap();
             continue;
         }
         let expected =
             std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        assert_eq!(system.topology, expected, "{case}");
+        assert_eq!(model, expected, "{case}");
     }
 }
 

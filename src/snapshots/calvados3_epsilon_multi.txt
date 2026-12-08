@@ -1,0 +1,350 @@
+CgModel {
+    kinds: [
+        BeadKind {
+            name: "ALA",
+            charge: 0.0,
+            mass: 71.07,
+            bead_type: Residue,
+            sigma: Some(
+                5.04,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.3377244362031627,
+            ),
+        },
+        BeadKind {
+            name: "LEU",
+            charge: 0.0,
+            mass: 113.16,
+            bead_type: Residue,
+            sigma: Some(
+                6.18,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.5548615312993875,
+            ),
+        },
+        BeadKind {
+            name: "PHE",
+            charge: 0.0,
+            mass: 147.18,
+            bead_type: Residue,
+            sigma: Some(
+                6.36,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.8906449355499866,
+            ),
+        },
+        BeadKind {
+            name: "UNK",
+            charge: 0.0,
+            mass: 57.0,
+            bead_type: Residue,
+            sigma: None,
+            epsilon: None,
+            lambda: None,
+        },
+        BeadKind {
+            name: "ZN",
+            charge: 2.0,
+            mass: 59.0,
+            bead_type: Ion,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.0,
+            ),
+        },
+        BeadKind {
+            name: "ASP",
+            charge: 0.0,
+            mass: 115.09,
+            bead_type: Residue,
+            sigma: Some(
+                5.58,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.092587557536158,
+            ),
+        },
+        BeadKind {
+            name: "ALA1",
+            charge: 0.62,
+            mass: 50.0,
+            bead_type: Ntr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.0,
+            ),
+        },
+        BeadKind {
+            name: "ASP1",
+            charge: -0.97,
+            mass: 61.0,
+            bead_type: Virtual,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.0,
+            ),
+        },
+        BeadKind {
+            name: "GLU",
+            charge: -0.93,
+            mass: 129.11,
+            bead_type: Titratable,
+            sigma: Some(
+                5.92,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.000249590539426,
+            ),
+        },
+        BeadKind {
+            name: "GLY",
+            charge: -0.88,
+            mass: 58.0,
+            bead_type: Ctr,
+            sigma: Some(
+                2.0,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.0,
+            ),
+        },
+        BeadKind {
+            name: "LYS",
+            charge: 0.97,
+            mass: 128.17,
+            bead_type: Titratable,
+            sigma: Some(
+                6.36,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.1380602542039267,
+            ),
+        },
+        BeadKind {
+            name: "TYR",
+            charge: -0.12,
+            mass: 163.18,
+            bead_type: Titratable,
+            sigma: Some(
+                6.46,
+            ),
+            epsilon: Some(
+                0.8368,
+            ),
+            lambda: Some(
+                0.950628687301107,
+            ),
+        },
+    ],
+    pairs: Some(
+        PairModel {
+            default: Some(
+                AshbaughHatch {
+                    mixing: Arithmetic,
+                    cutoff: 20.0,
+                },
+            ),
+            overrides: [
+                PairOverride {
+                    kinds: (
+                        0,
+                        0,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 25.401600000000002,
+                            },
+                            lambda: 0.3377244362031627,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        1,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 31.472099999999994,
+                            },
+                            lambda: 0.44629298375127513,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 32.49,
+                            },
+                            lambda: 0.6141846858765747,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        0,
+                        11,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 33.0625,
+                            },
+                            lambda: 0.6441765617521349,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        1,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 38.1924,
+                            },
+                            lambda: 0.5548615312993875,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 39.31289999999999,
+                            },
+                            lambda: 0.7227532334246871,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        1,
+                        11,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 39.942400000000006,
+                            },
+                            lambda: 0.7527451093002473,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        2,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 40.449600000000004,
+                            },
+                            lambda: 0.8906449355499866,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        2,
+                        11,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 41.088100000000004,
+                            },
+                            lambda: 0.9206368114255468,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+                PairOverride {
+                    kinds: (
+                        11,
+                        11,
+                    ),
+                    potential: AshbaughHatch(
+                        AshbaughHatch {
+                            lennard_jones: LennardJones {
+                                four_times_epsilon: 2.67776,
+                                sigma_squared: 41.7316,
+                            },
+                            lambda: 0.950628687301107,
+                            cutoff: 20.0,
+                        },
+                    ),
+                },
+            ],
+        },
+    ),
+}

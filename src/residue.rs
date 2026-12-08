@@ -238,6 +238,45 @@ impl PkaOverrides {
     }
 }
 
+/// One `NAME=PKA` override as written on a command line; validated when collected
+/// with [`PkaOverrides::try_from_iter`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct PkaOverride {
+    name: String,
+    pka: f64,
+}
+
+impl std::str::FromStr for PkaOverride {
+    type Err = String;
+    fn from_str(arg: &str) -> Result<Self, String> {
+        let (name, value) = arg
+            .split_once('=')
+            .ok_or_else(|| format!("expected NAME=PKA, got '{arg}'"))?;
+        let pka = value
+            .trim()
+            .parse()
+            .map_err(|_| format!("invalid pKa value '{value}'"))?;
+        Ok(Self {
+            name: name.to_string(),
+            pka,
+        })
+    }
+}
+
+impl PkaOverrides {
+    /// Collects overrides, rejecting what [`PkaOverrides::insert`] rejects.
+    ///
+    /// # Errors
+    /// On an unknown group, a non-finite pKa or a group given twice.
+    pub fn try_from_iter(overrides: impl IntoIterator<Item = PkaOverride>) -> Result<Self, String> {
+        let mut all = Self::default();
+        for PkaOverride { name, pka } in overrides {
+            all.insert(&name, pka)?;
+        }
+        Ok(all)
+    }
+}
+
 impl TryFrom<BTreeMap<String, f64>> for PkaOverrides {
     type Error = String;
     fn try_from(map: BTreeMap<String, f64>) -> Result<Self, String> {
@@ -315,6 +354,27 @@ pub fn is_cysteine(res_name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Malformed text fails at parse; names and repeats fail on collection.
+    #[test]
+    fn pka_overrides_parse_then_validate() {
+        let parse = |args: &[&str]| -> Result<PkaOverrides, String> {
+            let parsed = args
+                .iter()
+                .map(|a| a.parse())
+                .collect::<Result<Vec<_>, _>>()?;
+            PkaOverrides::try_from_iter(parsed)
+        };
+        let ok = parse(&[" his =6.3", "CTR=3.1"]).unwrap();
+        assert_eq!(
+            ok.effective(all_groups().find(|g| g.res_name == "HIS").unwrap()),
+            6.3
+        );
+        assert!(parse(&["HIS"]).is_err());
+        assert!(parse(&["HIS=abc"]).is_err());
+        assert!(parse(&["XYZ=1"]).is_err());
+        assert!(parse(&["HIS=6", "his=7"]).is_err());
+    }
 
     #[test]
     fn standard_residues_recognized() {

@@ -2,7 +2,7 @@
 //!
 //! Parameters from <https://doi.org/10.1093/database/baz024>.
 
-use super::{BeadParams, ForceField, HydrophobicScaling, KindParams, PairRules, params_of, valid};
+use super::{BeadParams, ForceField, HydrophobicScaling, KindParams, PairRules, valid};
 use crate::BeadType;
 use crate::model::{MixedDefault, PairPotential};
 use interatomic::CombinationRule;
@@ -95,33 +95,6 @@ impl ForceField for Calvados3 {
             .collect();
         (Some(default), pairs)
     }
-
-    fn nonbonded_yaml(&self, types: &[(&str, f64, BeadParams)]) -> String {
-        let mut yaml = format!(
-            "\nsystem:\n  energy:\n    - !Nonbonded\n      \
-            # A Coulomb term is automatically added\n      \
-            default:\n        - !AshbaughHatch {{mixing: arithmetic, cutoff: {RANGE}}}\n"
-        );
-
-        // Hydrophobic residues are all neutral, so `replace:` is safe —
-        // no Coulomb interaction to inherit from default.
-        let pairs = hydrophobic_pairs(&params_of(types), &self.scaling);
-        if !pairs.is_empty() {
-            yaml.push_str("      replace:\n");
-        }
-        for ((i, j), sigma, epsilon, lambda) in pairs {
-            let (na, nb) = (types[i].0, types[j].0);
-            yaml.push_str(&format!(
-                "        [{na}, {nb}]:\n          \
-                 - !AshbaughHatch {{σ: {sigma:.4}, ε: {epsilon:.4}, λ: {lambda:.4}, cutoff: {RANGE}}}\n"
-            ));
-        }
-        yaml
-    }
-
-    fn range(&self) -> f64 {
-        RANGE
-    }
 }
 
 /// Scaled hydrophobic pairs `i ≤ j` (indices into `kinds`) with Lorentz–Berthelot
@@ -157,23 +130,17 @@ fn hydrophobic_pairs(
 mod tests {
     use super::*;
 
-    fn make_types<'a>(names: &[&'a str]) -> Vec<(&'a str, f64, BeadParams)> {
+    fn make_types(names: &[&str]) -> Vec<BeadParams> {
         names
             .iter()
             .filter_map(|name| {
                 RESIDUES.iter().find(|(n, _, _, _, _)| n == name).map(
-                    |(n, mass, lambda, sigma, epsilon)| {
-                        (
-                            *name,
-                            0.0,
-                            BeadParams {
-                                mass: *mass,
-                                sigma: *sigma,
-                                epsilon: *epsilon,
-                                lambda: *lambda,
-                                residue: Some(n),
-                            },
-                        )
+                    |(n, mass, lambda, sigma, epsilon)| BeadParams {
+                        mass: *mass,
+                        sigma: *sigma,
+                        epsilon: *epsilon,
+                        lambda: *lambda,
+                        residue: Some(n),
                     },
                 )
             })
@@ -183,7 +150,7 @@ mod tests {
     #[test]
     fn lorentz_berthelot_mixing() {
         let types = make_types(&["ALA", "VAL"]);
-        let pairs = hydrophobic_pairs(&params_of(&types), &HydrophobicScaling::ScaleLambda(1.0));
+        let pairs = hydrophobic_pairs(&types, &HydrophobicScaling::ScaleLambda(1.0));
         assert_eq!(pairs.len(), 3); // ALA-ALA, ALA-VAL, VAL-VAL
 
         let (_, sigma, epsilon, lambda) = &pairs[1]; // ALA-VAL
@@ -195,7 +162,7 @@ mod tests {
     #[test]
     fn scale_lambda() {
         let types = make_types(&["PHE"]);
-        let pairs = hydrophobic_pairs(&params_of(&types), &HydrophobicScaling::ScaleLambda(1.2));
+        let pairs = hydrophobic_pairs(&types, &HydrophobicScaling::ScaleLambda(1.2));
         assert_eq!(pairs.len(), 1);
         assert!((pairs[0].3 - 0.8906449355499866 * 1.2).abs() < 1e-10);
     }
@@ -203,7 +170,7 @@ mod tests {
     #[test]
     fn scale_epsilon() {
         let types = make_types(&["TRP"]);
-        let pairs = hydrophobic_pairs(&params_of(&types), &HydrophobicScaling::ScaleEpsilon(0.8));
+        let pairs = hydrophobic_pairs(&types, &HydrophobicScaling::ScaleEpsilon(0.8));
         assert_eq!(pairs.len(), 1);
         assert!((pairs[0].2 - 0.8368 * 0.8).abs() < 1e-10);
     }
@@ -211,7 +178,7 @@ mod tests {
     #[test]
     fn filters_non_hydrophobic() {
         let types = make_types(&["ALA", "GLU"]);
-        let pairs = hydrophobic_pairs(&params_of(&types), &HydrophobicScaling::ScaleLambda(1.0));
+        let pairs = hydrophobic_pairs(&types, &HydrophobicScaling::ScaleLambda(1.0));
         assert_eq!(pairs.len(), 1); // only ALA-ALA
     }
 }

@@ -222,7 +222,7 @@ impl CgModel {
 }
 
 /// Each topology kind with its force-field parameters, if the model knows it.
-pub(crate) fn kinds_of(
+fn kinds_of(
     topology: &Topology,
     ff: Option<&dyn ForceField>,
 ) -> Vec<(BeadKind, Option<BeadParams>)> {

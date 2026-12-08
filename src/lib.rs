@@ -50,7 +50,6 @@ mod topology_snapshots;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as FmtWrite;
 use std::io::BufRead;
-use std::path::Path;
 
 use log::{debug, info};
 use rand::rngs::StdRng;
@@ -210,6 +209,12 @@ impl ChargeCalc {
     /// Keep this many evenly spaced charge configurations (e.g. for animation).
     pub fn snapshots(mut self, n: usize) -> Self {
         self.snapshots = n;
+        self
+    }
+
+    /// Replace all pKa overrides.
+    pub fn with_pka_overrides(mut self, overrides: PkaOverrides) -> Self {
+        self.pka_overrides = overrides;
         self
     }
 
@@ -536,6 +541,46 @@ fn henderson_hasselbalch(
 // ---------------------------------------------------------------------------
 // Coarse-graining trait and implementations
 // ---------------------------------------------------------------------------
+
+/// Coarse-graining policy by name, e.g. from a command line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Policy {
+    /// Backbone bead plus a charge-centre bead per titratable residue ([`MultiBead`]).
+    #[default]
+    Multi,
+    /// One bead per residue ([`SingleBead`]).
+    Single,
+}
+
+impl Policy {
+    /// The policy's implementation.
+    pub fn coarse_grain(self) -> &'static dyn CoarseGrain {
+        match self {
+            Self::Multi => &MultiBead,
+            Self::Single => &SingleBead,
+        }
+    }
+}
+
+impl std::str::FromStr for Policy {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "multi" => Ok(Self::Multi),
+            "single" => Ok(Self::Single),
+            _ => Err(format!("unknown policy '{s}' (multi or single)")),
+        }
+    }
+}
+
+impl std::fmt::Display for Policy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Multi => "multi",
+            Self::Single => "single",
+        })
+    }
+}
 
 /// Convert one amino acid residue into beads (backbone/sidechain only, not terminals).
 pub trait CoarseGrain {
@@ -1013,64 +1058,18 @@ pub fn check_names_match(beads: &[Bead], names: &[String]) -> Result<(), String>
     }
 }
 
-/// Format topology as YAML with unique atom types and optional force field parameters.
-pub fn format_topology(
-    topo: &topology::Topology,
-    ff: Option<&dyn forcefield::ForceField>,
-    multi_bead: bool,
-) -> String {
-    let label = if multi_bead { "multi" } else { "single" };
-    let mut out = format!("# model: {label}\natoms:\n");
-    let kinds = model::kinds_of(topo, ff);
-    for (k, _) in &kinds {
-        let sc_comment = if multi_bead && k.bead_type == BeadType::Virtual {
-            " # virtual titratable site"
-        } else {
-            ""
-        };
-        let mut ff_fields = String::new();
-        for (key, value) in [
-            ("σ: ", k.sigma),
-            ("ε: ", k.epsilon),
-            ("hydrophobicity: !Lambda ", k.lambda),
-        ] {
-            if let Some(v) = value {
-                write!(ff_fields, ", {key}{v}").expect("writing to String is infallible");
-            }
-        }
-        writeln!(
-            out,
-            "  - {{charge: {:.4}, mass: {:.2}, name: {}{}}}{}",
-            k.charge, k.mass, k.name, ff_fields, sc_comment,
-        )
-        .expect("writing to String is infallible");
-    }
-
-    if let Some(f) = ff {
-        let ff_types: Vec<_> = kinds
-            .iter()
-            .filter_map(|(k, p)| Some((k.name.as_str(), k.charge, (*p)?)))
-            .collect();
-        out.push_str(&f.nonbonded_yaml(&ff_types));
-    }
-
-    out
-}
-
-/// XYZ and topology YAML for one coarse-grained molecule.
+/// XYZ and typed model for one coarse-grained molecule.
 pub struct CgOutput {
     /// Bead coordinates in XYZ format.
     pub xyz: String,
-    /// Faunus topology YAML with force-field parameters.
-    pub topology: String,
+    /// Bead kinds and pair rules; names match the XYZ.
+    pub model: model::CgModel,
 }
 
 /// Several coarse-grained molecules sharing one topology.
 pub struct CgSystem {
     /// Bead coordinates in XYZ format, one per input.
     pub xyz: Vec<String>,
-    /// Faunus topology YAML covering the bead types of all inputs.
-    pub topology: String,
     /// Bead kinds and pair rules of all inputs; names match the XYZ.
     pub model: model::CgModel,
 }
@@ -1101,7 +1100,7 @@ pub fn coarse_grain_to_strings(
     )?;
     Ok(CgOutput {
         xyz: system.xyz.remove(0),
-        topology: system.topology,
+        model: system.model,
     })
 }
 
@@ -1148,7 +1147,6 @@ pub fn assemble_system(
 ) -> Result<CgSystem, String> {
     let all = molecules.concat();
     let topo = topology::Topology::new(&all, merge_tolerance);
-    let multi_bead = all.iter().any(|b| b.bead_type == BeadType::Virtual);
 
     let mut names = topo.bead_names();
     let xyz = molecules
@@ -1162,44 +1160,8 @@ pub fn assemble_system(
 
     Ok(CgSystem {
         xyz,
-        topology: format_topology(&topo, ff, multi_bead),
         model: model::CgModel::from_topology(&topo, ff)?,
     })
-}
-
-/// [`coarse_grain_to_strings`], written to `xyz_path` and `topology_path`.
-#[allow(clippy::too_many_arguments)]
-pub fn coarse_grain_to_files(
-    reader: impl BufRead,
-    is_pdb: bool,
-    charge_calc: &ChargeCalc,
-    model: &str,
-    policy: &dyn CoarseGrain,
-    merge_tolerance: f64,
-    scaling: forcefield::HydrophobicScaling,
-    chains: &[impl AsRef<str>],
-    xyz_path: impl AsRef<Path>,
-    topology_path: impl AsRef<Path>,
-) -> Result<(), String> {
-    let out = coarse_grain_to_strings(
-        reader,
-        is_pdb,
-        charge_calc,
-        model,
-        policy,
-        merge_tolerance,
-        scaling,
-        chains,
-    )?;
-    for (path, content) in [
-        (xyz_path.as_ref(), &out.xyz),
-        (topology_path.as_ref(), &out.topology),
-    ] {
-        std::fs::write(path, content)
-            .map_err(|e| format!("Failed to write {}: {e}", path.display()))?;
-        info!("Wrote {}", path.display());
-    }
-    Ok(())
 }
 
 // ---------------------------------------------------------------------------
