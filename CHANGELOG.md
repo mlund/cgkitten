@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Water's relative permittivity now depends on temperature (coulomb's empirical
+  `WATER` model, 273–403 K) in the Bjerrum and Debye lengths, instead of a fixed
+  78.4. Results at 298 K barely move; the temperature response of titration does:
+  λ_B now rises slightly with T, as in water. `water_permittivity` is public.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added

@@ -11,6 +11,7 @@
 
 use std::f64::consts::PI;
 
+use interatomic::coulomb::permittivity::{RelativePermittivity, WATER};
 use log::debug;
 use rand::Rng;
 
@@ -25,29 +26,52 @@ const ELEMENTARY_CHARGE: f64 = 1.602_176_634e-19; // C
 const VACUUM_PERMITTIVITY: f64 = 8.854_187_812_8e-12; // F/m
 const BOLTZMANN_CONSTANT: f64 = 1.380_649e-23; // J/K
 const AVOGADRO: f64 = 6.022_140_76e23; // mol⁻¹
-const WATER_DIELECTRIC: f64 = 78.4;
+/// Validity range (K) of coulomb's empirical `WATER` permittivity model.
+const WATER_MODEL_RANGE: (f64, f64) = (273.0, 403.0);
+
+/// Relative permittivity of water at `temperature` (K), from coulomb's `WATER` model.
+///
+/// ε_r falls from ~88 at 273 K to ~74 at 310 K; holding it fixed would make the
+/// Bjerrum length shrink with T, while in water it grows slightly. Outside the model
+/// range the nearest bound is used, with a warning.
+pub fn water_permittivity(temperature: f64) -> f64 {
+    let (lo, hi) = WATER_MODEL_RANGE;
+    let t = temperature.clamp(lo, hi);
+    if t != temperature {
+        log::warn!("T = {temperature} K outside water ε_r model range; using {t} K");
+    }
+    // In range after clamping; 78.4 only guards a NaN temperature.
+    WATER.permittivity(t).unwrap_or(78.4)
+}
 
 /// Bjerrum length in Ångströms for `temperature` in kelvin.
 ///
-/// λ_B = e² / (4π ε₀ ε_r k T), with water's ε_r = 78.4 held fixed (no temperature
-/// dependence), as in the titration.
+/// λ_B = e² / (4π ε₀ ε_r(T) k T), with ε_r(T) from [`water_permittivity`].
 pub fn bjerrum_length(temperature: f64) -> f64 {
     let lb_m = ELEMENTARY_CHARGE.powi(2)
-        / (4.0 * PI * VACUUM_PERMITTIVITY * WATER_DIELECTRIC * BOLTZMANN_CONSTANT * temperature);
+        / (4.0
+            * PI
+            * VACUUM_PERMITTIVITY
+            * water_permittivity(temperature)
+            * BOLTZMANN_CONSTANT
+            * temperature);
     lb_m * 1e10 // convert m → Å
 }
 
 /// Debye screening length in Ångströms for `temperature` in kelvin and
 /// `ionic_strength` in mol/L; infinite without salt.
 ///
-/// λ_D = 1/κ where κ² = 2 N_A e² I · 1000 / (ε₀ ε_r k T), ε_r = 78.4 fixed.
+/// λ_D = 1/κ where κ² = 2 N_A e² I · 1000 / (ε₀ ε_r(T) k T).
 pub fn debye_length(temperature: f64, ionic_strength: f64) -> f64 {
     if ionic_strength <= 0.0 {
         return f64::INFINITY;
     }
     // Factor 1000 converts mol/L to mol/m³
     let kappa_sq = 2.0 * AVOGADRO * ELEMENTARY_CHARGE.powi(2) * ionic_strength * 1000.0
-        / (VACUUM_PERMITTIVITY * WATER_DIELECTRIC * BOLTZMANN_CONSTANT * temperature);
+        / (VACUUM_PERMITTIVITY
+            * water_permittivity(temperature)
+            * BOLTZMANN_CONSTANT
+            * temperature);
     (1.0 / kappa_sq.sqrt()) * 1e10 // convert m → Å
 }
 
@@ -470,6 +494,19 @@ mod tests {
     fn bjerrum_length_water_298k() {
         let lb = bjerrum_length(298.15);
         assert!((lb - 7.12).abs() < 0.1, "λ_B = {lb} Å");
+    }
+
+    #[test]
+    fn bjerrum_length_grows_with_temperature_in_water() {
+        // ε_r·T falls with T, so λ_B rises; a fixed ε_r would give the opposite.
+        let (cold, warm) = (bjerrum_length(280.0), bjerrum_length(310.0));
+        assert!(warm > cold, "λ_B(280 K) = {cold}, λ_B(310 K) = {warm}");
+        assert!((water_permittivity(298.15) - 78.36).abs() < 0.05);
+    }
+
+    #[test]
+    fn water_permittivity_clamps_outside_model_range() {
+        assert_eq!(water_permittivity(200.0), water_permittivity(273.0));
     }
 
     #[test]
