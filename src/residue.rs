@@ -175,17 +175,33 @@ pub static CTERM_GROUP: TitratableGroup = TitratableGroup {
     element: "O",
 };
 
-/// Look up the titratable group for a residue, if any.
+/// Heme propionate. pKa of propionic acid in water (4.87); not in Thurlkill's table.
+/// Centre atoms are those of the A ring; the D-ring site is placed alongside it.
+pub static HEME_PROPIONATE: TitratableGroup = TitratableGroup {
+    res_name: "HEP",
+    pka: 4.87,
+    charge_protonated: 0.0,
+    charge_deprotonated: -1.0,
+    center_atoms: &["O1A", "O2A"],
+    element: "O",
+};
+
+/// Look up the titratable group for a residue or cofactor site, if any.
 pub fn find_titratable_group(res_name: &str) -> Option<&'static TitratableGroup> {
-    TITRATABLE_GROUPS.iter().find(|g| g.res_name == res_name)
+    TITRATABLE_GROUPS
+        .iter()
+        .chain([&HEME_PROPIONATE])
+        .find(|g| g.res_name == res_name)
 }
 
-/// All titratable groups: side chains plus NTR and CTR.
+/// All titratable groups: side chains, heme propionate, NTR and CTR.
 fn all_groups() -> impl Iterator<Item = &'static TitratableGroup> {
-    TITRATABLE_GROUPS.iter().chain([&NTERM_GROUP, &CTERM_GROUP])
+    TITRATABLE_GROUPS
+        .iter()
+        .chain([&HEME_PROPIONATE, &NTERM_GROUP, &CTERM_GROUP])
 }
 
-/// Names accepted as pKa override keys: side chains plus NTR and CTR.
+/// Names accepted as pKa override keys: side chains, HEP, NTR and CTR.
 fn titratable_names() -> impl Iterator<Item = &'static str> {
     all_groups().map(|g| g.res_name)
 }
@@ -309,6 +325,11 @@ const CYS: &str = "CYS";
 /// titratable and must not share a type name with free CYS.
 const CYX: &str = "CYX";
 
+const HIS: &str = "HIS";
+
+/// His bonded to a heme Fe. Kept distinct, like CYX, because it is not titratable.
+pub const HIF: &str = "HIF";
+
 /// Amber/CHARMM protonation-state labels. Charges are recomputed by titration,
 /// so the input's protonation state is dropped and the parent name is used.
 const PROTONATION_VARIANTS: &[(&str, &str)] = &[
@@ -326,10 +347,12 @@ const PROTONATION_VARIANTS: &[(&str, &str)] = &[
     ("CYM", CYS),
 ];
 
-/// Standard residue a variant label stands for (CYX, HIE, ... → parent).
+/// Standard residue a variant label stands for (CYX, HIF, HIE, ... → parent).
 pub fn parent_residue(res_name: &str) -> &str {
-    if res_name == CYX {
-        return CYS;
+    match res_name {
+        CYX => return CYS,
+        HIF => return HIS,
+        _ => {}
     }
     PROTONATION_VARIANTS
         .iter()
@@ -342,8 +365,14 @@ pub fn parent_residue(res_name: &str) -> &str {
 pub fn residue_name(res_name: &str, is_ss_bonded: bool) -> &str {
     match parent_residue(res_name) {
         CYS if is_ss_bonded || res_name == CYX => CYX,
+        HIS if res_name == HIF => HIF,
         parent => parent,
     }
+}
+
+/// Histidine under any label, for metal-ligand detection.
+pub fn is_histidine(res_name: &str) -> bool {
+    parent_residue(res_name) == HIS
 }
 
 /// Cysteine under any label, for disulfide detection.
@@ -412,7 +441,8 @@ mod tests {
         }
         assert_eq!(NTERM_GROUP.pka, 8.0);
         assert_eq!(CTERM_GROUP.pka, 3.67);
-        assert_eq!(titratable_names().count(), 9);
+        assert_eq!(HEME_PROPIONATE.pka, 4.87);
+        assert_eq!(titratable_names().count(), 10);
     }
 
     #[test]
@@ -425,7 +455,7 @@ mod tests {
         assert!(o.insert("HIS", 7.0).is_err(), "repeat");
         assert!(o.insert("FOO", 4.0).is_err());
         assert!(o.insert("CTR", f64::NAN).is_err());
-        assert_eq!(o.table().count(), 9);
+        assert_eq!(o.table().count(), 10);
         // Map route (serde) normalises case and rejects bad keys
         let ok = PkaOverrides::try_from(BTreeMap::from([("ctr".to_string(), 3.1)])).unwrap();
         assert_eq!(ok.effective(&CTERM_GROUP), 3.1);
