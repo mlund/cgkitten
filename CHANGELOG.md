@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-14
+
 ### Added
 
 - Hemes (`HEM`) are coarse-grained instead of dropped. Each gives a neutral Fe(II)
@@ -153,7 +155,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   topology, so pair potentials cover cross-molecule bead pairs. Each molecule is
   still titrated on its own.
 
-[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/mlund/cgkitten/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/mlund/cgkitten/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/mlund/cgkitten/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/mlund/cgkitten/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/mlund/cgkitten/compare/v0.5.0...v0.6.0
