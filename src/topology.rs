@@ -12,7 +12,7 @@ use std::ops::Range;
 
 use log::info;
 
-use crate::{Bead, BeadType};
+use crate::{Bead, BeadType, cofactor};
 
 // ---------------------------------------------------------------------------
 // Private types
@@ -32,7 +32,7 @@ struct AtomType {
 enum GroupKey {
     /// Titratable single-bead (SingleBead policy): key = res_name.
     ByResName(String),
-    /// Titratable multi-bead (Virtual/Ntr/Ctr): key = (res_name, mass_bits).
+    /// Multi-bead sites (Virtual/Ntr/Ctr) and cofactors: key = (res_name, mass_bits).
     ByNameAndMass(String, u64),
 }
 
@@ -121,9 +121,11 @@ impl Topology {
         // Faunus maps beads to types by name, so every type name must be unique.
         let mut used: HashSet<String> = HashSet::new();
 
-        // Phase 1: handle non-titratable beads (Residue, Ion) — deduplicate by res_name.
+        // Phase 1: handle non-titratable beads with a single mass per name.
         for (i, b) in beads.iter().enumerate() {
-            if b.bead_type == BeadType::Residue || b.bead_type == BeadType::Ion {
+            if matches!(b.bead_type, BeadType::Residue | BeadType::Ion)
+                && cofactor::analog(&b.res_name).is_none()
+            {
                 if used.insert(b.res_name.clone()) {
                     types.push(AtomType {
                         name: b.res_name.clone(),
@@ -137,15 +139,16 @@ impl Topology {
             }
         }
 
-        // Phase 2: group titratable beads by GroupKey, then cluster charges.
+        // Phase 2: group titratable beads and cofactors by GroupKey, then cluster charges.
         let mut groups: HashMap<GroupKey, GroupData> = HashMap::new();
 
         for (i, b) in beads.iter().enumerate() {
-            if !b.bead_type.is_titratable() {
+            let is_cofactor = cofactor::analog(&b.res_name).is_some();
+            if !b.bead_type.is_titratable() && !is_cofactor {
                 continue;
             }
             let key = match b.bead_type {
-                BeadType::Titratable => GroupKey::ByResName(b.res_name.clone()),
+                BeadType::Titratable if !is_cofactor => GroupKey::ByResName(b.res_name.clone()),
                 _ => GroupKey::ByNameAndMass(b.res_name.clone(), b.mass.to_bits()),
             };
             if let Some(group) = groups.get_mut(&key) {

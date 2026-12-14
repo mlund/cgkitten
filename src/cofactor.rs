@@ -28,6 +28,8 @@ pub(crate) fn analog(res_name: &str) -> Option<&'static str> {
 /// Fe–N(His) is ~2.1 Å when bonded and ≥ 4 Å for the distal His; the slack absorbs
 /// side chains superposed from apo models.
 const FE_LIGAND_CUTOFF: f64 = 3.5;
+/// A second His needs a bond-length contact on the opposite side of the iron.
+const SECOND_FE_LIGAND_CUTOFF: f64 = 2.8;
 
 /// Heme beads, and the His residues that ligate a heme Fe.
 pub(crate) struct Hemes {
@@ -41,7 +43,7 @@ pub(crate) fn heme(records: &[AtomRecord]) -> Hemes {
     let fe_ligands = records
         .iter()
         .filter(|r| r.res_name == HEME && r.name == "FE")
-        .filter_map(|fe| proximal_histidine(records, fe))
+        .flat_map(|fe| axial_histidines(records, fe))
         .collect();
     Hemes {
         beads: heme_beads(records),
@@ -60,22 +62,41 @@ pub(crate) fn as_fe_ligand(atoms: &[&AtomRecord]) -> Vec<AtomRecord> {
         .collect()
 }
 
-/// Nearest His imidazole N to `fe`, if close enough to be bonded.
-fn proximal_histidine(records: &[AtomRecord], fe: &AtomRecord) -> Option<ResidueKey> {
-    let d = |a: &AtomRecord| {
-        ((a.x - fe.x).powi(2) + (a.y - fe.y).powi(2) + (a.z - fe.z).powi(2)).sqrt()
-    };
-    records
+/// His residues with imidazole nitrogens at the two axial positions.
+fn axial_histidines(records: &[AtomRecord], fe: &AtomRecord) -> Vec<ResidueKey> {
+    let candidates: Vec<_> = records
         .iter()
         .filter(|a| is_histidine(&a.res_name) && matches!(a.name.as_str(), "NE2" | "ND1"))
-        .map(|a| (d(a), a))
-        .filter(|(r, _)| *r < FE_LIGAND_CUTOFF)
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, a)| ResidueKey {
-            chain_id: a.chain_id.clone(),
-            res_seq: a.res_seq,
-            i_code: a.i_code.clone(),
+        .filter_map(|a| {
+            let displacement = [a.x - fe.x, a.y - fe.y, a.z - fe.z];
+            let distance = displacement.iter().map(|x| x * x).sum::<f64>().sqrt();
+            (distance < FE_LIGAND_CUTOFF).then_some((distance, displacement, a))
         })
+        .collect();
+    let Some((first_distance, axis, first)) = candidates.iter().min_by(|a, b| a.0.total_cmp(&b.0))
+    else {
+        return Vec::new();
+    };
+    let key = |a: &AtomRecord| ResidueKey {
+        chain_id: a.chain_id.clone(),
+        res_seq: a.res_seq,
+        i_code: a.i_code.clone(),
+    };
+    let first = key(first);
+    let second = candidates
+        .iter()
+        .filter(|(r, displacement, a)| {
+            let dot = axis
+                .iter()
+                .zip(displacement)
+                .map(|(x, y)| x * y)
+                .sum::<f64>();
+            // Require an Fe-centred angle greater than 120 degrees.
+            *r < SECOND_FE_LIGAND_CUTOFF && dot < -0.5 * first_distance * r && key(a) != first
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, _, a)| key(a));
+    std::iter::once(first).chain(second).collect()
 }
 
 fn heme_beads(records: &[AtomRecord]) -> Vec<Bead> {
@@ -305,6 +326,56 @@ HETATM   63 FE   HEM A 142      18.409  18.436  23.715  1.00 14.12          FE
             "distal His is 4.5 Å away and stays free"
         );
         assert!(his(58).bead_type.is_titratable());
+    }
+
+    #[test]
+    fn both_axial_histidines_stay_neutral() {
+        let iron = fe();
+        let proximal = [16.918, 20.040, 23.871];
+        let [x, y, z] = std::array::from_fn(|i| 2.0 * iron[i] - proximal[i]);
+        let site = SITE.replace(
+            "  21.292  15.608  21.729",
+            &format!("{x:8.3}{y:8.3}{z:8.3}"),
+        );
+        let beads = coarse_grain_bytes(site.as_bytes(), &SingleBead);
+        assert_eq!(beads.iter().filter(|b| b.res_name == "HIF").count(), 2);
+    }
+
+    #[test]
+    fn heme_with_same_sequence_number_does_not_change_protein_titration() {
+        let site = SITE.replace("HEM A 142 ", "HEM A  58A");
+        let beads = coarse_grain_bytes(site.as_bytes(), &crate::MultiBead);
+        let his = beads
+            .iter()
+            .position(|b| b.res_seq == 58 && b.bead_type == BeadType::Virtual)
+            .unwrap();
+        assert_eq!(beads.iter().filter(|b| b.res_name == "HEP").count(), 2);
+        assert!(crate::ChargeCalc::new().ph(3.0).run(&beads).charges[his] > 0.99);
+    }
+
+    #[test]
+    fn incomplete_propionate_keeps_its_own_model_mass() {
+        use crate::topology::Topology;
+        let site = SITE
+            .lines()
+            .filter(|line| !line.contains(" O1A HEM"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let beads = coarse_grain_bytes(site.as_bytes(), &SingleBead);
+        let topology = Topology::new(&beads, 1e-6);
+        for (bead, name) in beads.iter().zip(topology.bead_names()) {
+            if bead.res_name == "HEP" {
+                let kind = topology.types().find(|kind| kind.name == name).unwrap();
+                assert_eq!(bead.mass, kind.mass);
+            }
+        }
+        assert_eq!(
+            topology
+                .types()
+                .filter(|kind| kind.res_name == "HEP")
+                .count(),
+            2
+        );
     }
 
     #[test]

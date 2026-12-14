@@ -894,11 +894,12 @@ fn records_to_beads(
     beads
 }
 
-/// Map (chain_id, res_seq) → residue name from backbone/titratable beads.
+/// Map (chain_id, res_seq) → amino acid name for virtual titration sites.
 pub(crate) fn res_name_map(beads: &[Bead]) -> HashMap<(String, i32), String> {
     beads
         .iter()
         .filter(|b| matches!(b.bead_type, BeadType::Residue | BeadType::Titratable))
+        .filter(|b| cofactor::analog(&b.res_name).is_none())
         .map(|b| ((b.chain_id.clone(), b.res_seq), b.res_name.clone()))
         .collect()
 }

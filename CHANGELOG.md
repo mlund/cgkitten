@@ -11,9 +11,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Hemes (`HEM`) are coarse-grained instead of dropped. Each gives a neutral Fe(II)
   porphyrin core bead (`HEM`, with Trp's σ, ε and λ) and two titratable propionate
   beads (`HEP`, pKa 4.87, with Glu's σ, ε and λ; `--pka HEP=` overrides it).
-  A His whose imidazole N lies within 3.5 Å of a heme Fe becomes `HIF`. Like `CYX`,
-  it is not titratable, since the bonded N cannot protonate. In Hb this adds
-  −8 e per tetramer at pH 7.4.
+  The nearest His within 3.5 Å of a heme Fe becomes `HIF`, as does a second
+  His with a bond-length contact on the opposite side. These residues do not
+  titrate because the bonded N cannot protonate. In Hb this adds −8 e per
+  tetramer at pH 7.4.
 
 ### Changed
 
