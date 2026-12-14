@@ -33,15 +33,21 @@ const WATER_MODEL_RANGE: (f64, f64) = (273.0, 403.0);
 ///
 /// ε_r falls from ~88 at 273 K to ~74 at 310 K; holding it fixed would make the
 /// Bjerrum length shrink with T, while in water it grows slightly. Outside the model
-/// range the nearest bound is used, with a warning.
+/// range the nearest bound is used, with a warning. A NaN temperature returns
+/// the reference permittivity 78.4 and also logs a warning.
 pub fn water_permittivity(temperature: f64) -> f64 {
+    if temperature.is_nan() {
+        log::warn!("T is NaN; using water ε_r = 78.4");
+        return 78.4;
+    }
     let (lo, hi) = WATER_MODEL_RANGE;
     let t = temperature.clamp(lo, hi);
     if t != temperature {
         log::warn!("T = {temperature} K outside water ε_r model range; using {t} K");
     }
-    // In range after clamping; 78.4 only guards a NaN temperature.
-    WATER.permittivity(t).unwrap_or(78.4)
+    WATER
+        .permittivity(t)
+        .expect("clamped to the WATER model range")
 }
 
 /// Bjerrum length in Ångströms for `temperature` in kelvin.
@@ -507,6 +513,11 @@ mod tests {
     #[test]
     fn water_permittivity_clamps_outside_model_range() {
         assert_eq!(water_permittivity(200.0), water_permittivity(273.0));
+    }
+
+    #[test]
+    fn water_permittivity_uses_reference_value_for_nan() {
+        assert_eq!(water_permittivity(f64::NAN), 78.4);
     }
 
     #[test]
