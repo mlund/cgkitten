@@ -5,7 +5,7 @@
 
 use crate::forcefield::{BeadParams, ForceField, PairRules};
 use crate::topology::Topology;
-use crate::{BeadType, residue};
+use crate::{BeadType, cofactor, residue};
 use interatomic::twobody::{AshbaughHatch, KimHummer, LennardJones};
 use interatomic::{CombinationRule, Cutoff as _};
 
@@ -229,14 +229,18 @@ fn kinds_of(
     topology
         .types()
         .map(|t| {
-            let params =
-                ff.and_then(|f| f.params(residue::parent_residue(t.res_name), t.bead_type));
+            let analog = cofactor::analog(t.res_name);
+            let lookup = analog.unwrap_or_else(|| residue::parent_residue(t.res_name));
+            let params = ff.and_then(|f| f.params(lookup, t.bead_type));
             let known = ff.zip(params).map(|(f, p)| f.kind_params(&p));
             let kind = BeadKind {
                 name: t.name.to_string(),
                 charge: t.charge,
-                // Sites have no model mass; keep the bead's.
-                mass: params.map_or(t.mass, |p| if p.mass > 0.0 { p.mass } else { t.mass }),
+                // Sites have no model mass, and cofactors only borrow their analog's σ, ε, λ.
+                mass: match params {
+                    Some(p) if p.mass > 0.0 && analog.is_none() => p.mass,
+                    _ => t.mass,
+                },
                 bead_type: t.bead_type,
                 sigma: known.and_then(|k| k.sigma),
                 epsilon: known.and_then(|k| k.epsilon),

@@ -25,6 +25,7 @@ pub(crate) mod charge;
 pub use mc::{bjerrum_length, debye_length, water_permittivity};
 /// An all-atom record, as parsed from PDB or mmCIF.
 pub use mmcif::AtomRecord as Atom;
+mod cofactor;
 #[cfg(feature = "surface")]
 pub mod coloring;
 /// Force field model definitions.
@@ -727,7 +728,8 @@ pub fn coarse_grain_bytes(data: &[u8], policy: &dyn CoarseGrain) -> Vec<Bead> {
 
 /// All parsed atoms, for all-atom views. Same parser and filters (first model,
 /// first altloc, no hydrogens or water) as coarse-graining, which then keeps only
-/// amino acids and metal ions; ligands and nucleic acids appear here but have no bead.
+/// amino acids, metal ions and hemes; other ligands and nucleic acids appear here but
+/// have no bead.
 pub fn atoms_bytes(data: &[u8]) -> Vec<Atom> {
     parse_bytes(data).atoms
 }
@@ -841,11 +843,26 @@ fn records_to_beads(
 
     let mut beads = Vec::new();
 
+    let hemes = cofactor::heme(records);
+    if !hemes.beads.is_empty() {
+        info!(
+            "{} heme beads, {} Fe-bound His kept neutral",
+            hemes.beads.len(),
+            hemes.fe_ligands.len()
+        );
+    }
+
     for (key, atoms) in &residue_groups {
         let is_ss_bonded = residue::is_cysteine(&atoms[0].res_name) && ss_bonded.contains(key);
 
         // Delegate per-residue bead creation to the policy
-        beads.extend(policy.residue_to_beads(key, atoms, is_ss_bonded));
+        if hemes.fe_ligands.contains(key) {
+            let ligand = cofactor::as_fe_ligand(atoms);
+            let refs: Vec<&AtomRecord> = ligand.iter().collect();
+            beads.extend(policy.residue_to_beads(key, &refs, false));
+        } else {
+            beads.extend(policy.residue_to_beads(key, atoms, is_ss_bonded));
+        }
 
         // Terminal beads (shared across all policies)
         if let Some(&(first_idx, last_idx)) = chain_first_last.get(&key.chain_id) {
@@ -864,6 +881,7 @@ fn records_to_beads(
     }
 
     beads.extend(metal_beads);
+    beads.extend(hemes.beads);
 
     let n_titratable = beads.iter().filter(|b| b.bead_type.is_titratable()).count();
 
@@ -876,11 +894,12 @@ fn records_to_beads(
     beads
 }
 
-/// Map (chain_id, res_seq) → residue name from backbone/titratable beads.
+/// Map (chain_id, res_seq) → amino acid name for virtual titration sites.
 pub(crate) fn res_name_map(beads: &[Bead]) -> HashMap<(String, i32), String> {
     beads
         .iter()
         .filter(|b| matches!(b.bead_type, BeadType::Residue | BeadType::Titratable))
+        .filter(|b| cofactor::analog(&b.res_name).is_none())
         .map(|b| ((b.chain_id.clone(), b.res_seq), b.res_name.clone()))
         .collect()
 }
