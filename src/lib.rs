@@ -22,7 +22,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub(crate) mod charge;
 
-pub use mc::{bjerrum_length, debye_length};
+pub use mc::{bjerrum_length, debye_length, water_permittivity};
 /// An all-atom record, as parsed from PDB or mmCIF.
 pub use mmcif::AtomRecord as Atom;
 #[cfg(feature = "surface")]
